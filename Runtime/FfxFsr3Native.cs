@@ -17,6 +17,7 @@ namespace AMD.FidelityFX.FSR3
     public struct FfxUnityUpscaleParams
     {
         public IntPtr colorResource;
+        public IntPtr colorOpaqueResource;
         public IntPtr depthResource;
         public IntPtr motionVectorsResource;
         public IntPtr reactiveResource;
@@ -34,7 +35,11 @@ namespace AMD.FidelityFX.FSR3
         public float cameraFar;
         public float cameraFovVerticalRad;
         public float sharpness;
+        public float reactiveScale;
+        public float reactiveCutoff;
+        public float reactiveBinaryValue;
         public int enableSharpening;
+        public int enableAutoReactive;
         public int resetHistory;
         public int reversedZ;
         public int hdrInput;

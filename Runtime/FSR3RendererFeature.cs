@@ -10,6 +10,9 @@ namespace AMD.FidelityFX.FSR3
     /// </summary>
     public class FSR3RendererFeature : ScriptableRendererFeature
     {
+        /// <summary>Most recently created active FSR3RendererFeature instance (used by static FSR3 API).</summary>
+        public static FSR3RendererFeature ActiveInstance { get; private set; }
+
         public FSR3Settings settings = new FSR3Settings();
 
         [Header("Compute Shaders (Auto-assigned in Editor)")]
@@ -26,6 +29,7 @@ namespace AMD.FidelityFX.FSR3
 
         public override void Create()
         {
+            ActiveInstance = this;
             m_RenderPass?.Dispose();
             m_RenderPass = new FSR3RenderPass(
                 settings,
@@ -60,6 +64,8 @@ namespace AMD.FidelityFX.FSR3
 
         protected override void Dispose(bool disposing)
         {
+            if (ActiveInstance == this)
+                ActiveInstance = null;
             m_RenderPass?.Dispose();
             m_RenderPass = null;
         }

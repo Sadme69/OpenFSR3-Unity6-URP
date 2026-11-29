@@ -60,12 +60,24 @@ An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD Fidel
 
 ---
 
-## Runtime C# API
+## Runtime C# API (In-Game Settings Menu)
 ```csharp
 using AMD.FidelityFX.FSR3;
 
+// Switch FSR 3.1.3 Quality Mode at runtime
+FSR3.SetQualityMode(FSR3QualityMode.Balanced);
+
+// Adjust AMD RCAS sharpening (0.0 - 1.0)
+FSR3.SetSharpness(0.8f);
+
+// Toggle Frame Generation (Standalone DX12 builds)
+FSR3.SetFrameGeneration(true);
+
+// Toggle AMD Auto Reactive Mask (reduces ghosting on particles/water/glass)
+FSR3.SetAutoReactiveMask(true, scale: 0.5f);
+
 // Reset temporal history on camera teleports or scene cuts
-Camera.main.GetComponent<FSR3CameraJitter>().ResetHistory();
+FSR3.ResetHistory();
 ```
 
 ---

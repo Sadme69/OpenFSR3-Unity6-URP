@@ -141,9 +141,12 @@ namespace AMD.FidelityFX.FSR3
         private class NativeAmdFsr3PassData
         {
             public TextureHandle color;
+            public TextureHandle opaqueColor;
             public TextureHandle depth;
             public TextureHandle motionVectors;
+            public TextureHandle reactiveMask;
             public TextureHandle output;
+            public bool useAutoReactive;
             public IntPtr callbackPtr;
             public IntPtr upscaleParamsPtr;
             public IntPtr frameGenParamsPtr;
@@ -187,7 +190,11 @@ namespace AMD.FidelityFX.FSR3
             renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
             profilingSampler = new ProfilingSampler("AMD FidelityFX FSR 3");
 
-            ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion);
+            // Only request Opaque Color copy when Auto Reactive Mask is explicitly enabled
+            var passInput = ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion;
+            if (settings != null && settings.enableAutoReactiveMask)
+                passInput |= ScriptableRenderPassInput.Color;
+            ConfigureInput(passInput);
 
             m_PrepareKernel = prepareShader != null ? prepareShader.FindKernel("CSPrepareInputs") : -1;
             m_AccumulateKernel = accumulateShader != null ? accumulateShader.FindKernel("CSTemporalAccumulate") : -1;
@@ -274,6 +281,19 @@ namespace AMD.FidelityFX.FSR3
                 };
                 TextureHandle nativeOutput = renderGraph.CreateTexture(nativeOutDesc);
 
+                bool useAutoReactive = m_Settings.enableAutoReactiveMask && resourceData.cameraOpaqueTexture.IsValid();
+                TextureHandle nativeReactive = TextureHandle.nullHandle;
+                if (useAutoReactive)
+                {
+                    TextureDesc reactDesc = new TextureDesc(renderW, renderH)
+                    {
+                        colorFormat = GraphicsFormat.R8_UNorm,
+                        enableRandomWrite = true,
+                        name = "_FSR3_NativeReactiveMask"
+                    };
+                    nativeReactive = renderGraph.CreateTexture(reactDesc);
+                }
+
                 Camera cam = cameraData.camera;
                 Transform tr = cam.transform;
                 float dtMs = Mathf.Clamp(Time.unscaledDeltaTime * 1000.0f, 0.1f, 250.0f);
@@ -290,9 +310,12 @@ namespace AMD.FidelityFX.FSR3
                 using (var builder = renderGraph.AddUnsafePass<NativeAmdFsr3PassData>("AMD Official FSR 3.1.3 DX12 (+FG)", out var passData))
                 {
                     passData.color = resourceData.activeColorTexture;
+                    passData.opaqueColor = useAutoReactive ? resourceData.cameraOpaqueTexture : TextureHandle.nullHandle;
                     passData.depth = resourceData.cameraDepthTexture;
                     passData.motionVectors = resourceData.motionVectorColor;
+                    passData.reactiveMask = nativeReactive;
                     passData.output = nativeOutput;
+                    passData.useAutoReactive = useAutoReactive;
                     passData.callbackPtr = FfxFsr3Native.FfxUnity_GetRenderEventAndDataFunc();
                     passData.upscaleParamsPtr = m_UpscaleParamsRing[slot];
                     passData.frameGenParamsPtr = m_FrameGenParamsRing[slot];
@@ -314,7 +337,11 @@ namespace AMD.FidelityFX.FSR3
                         cameraFar = reversedZ ? cam.nearClipPlane : cam.farClipPlane,
                         cameraFovVerticalRad = fovRad,
                         sharpness = Mathf.Clamp01(m_Settings.sharpness),
+                        reactiveScale = m_Settings.reactiveScale,
+                        reactiveCutoff = m_Settings.reactiveCutoffThreshold,
+                        reactiveBinaryValue = m_Settings.reactiveBinaryValue,
                         enableSharpening = m_Settings.enableRCAS ? 1 : 0,
+                        enableAutoReactive = useAutoReactive ? 1 : 0,
                         resetHistory = resetHistory ? 1 : 0,
                         reversedZ = reversedZ ? 1 : 0,
                         hdrInput = cameraData.isHdrEnabled ? 1 : 0,
@@ -349,6 +376,11 @@ namespace AMD.FidelityFX.FSR3
                     };
 
                     builder.UseTexture(passData.color, AccessFlags.Read);
+                    if (useAutoReactive)
+                    {
+                        builder.UseTexture(passData.opaqueColor, AccessFlags.Read);
+                        builder.UseTexture(passData.reactiveMask, AccessFlags.ReadWrite);
+                    }
                     builder.UseTexture(passData.depth, AccessFlags.Read);
                     builder.UseTexture(passData.motionVectors, AccessFlags.Read);
                     builder.UseTexture(passData.output, AccessFlags.Write);
@@ -365,10 +397,26 @@ namespace AMD.FidelityFX.FSR3
 
                         var up = data.upscaleParams;
                         up.colorResource = colorRt.rt.GetNativeTexturePtr();
+                        up.colorOpaqueResource = IntPtr.Zero;
                         up.depthResource = depthRt.rt.GetNativeTexturePtr();
                         up.motionVectorsResource = mvRt.rt.GetNativeTexturePtr();
                         up.reactiveResource = IntPtr.Zero;
                         up.outputResource = outRt.rt.GetNativeTexturePtr();
+
+                        if (data.useAutoReactive)
+                        {
+                            RTHandle opaqueRt = data.opaqueColor;
+                            RTHandle reactRt = data.reactiveMask;
+                            if (opaqueRt?.rt != null && reactRt?.rt != null)
+                            {
+                                up.colorOpaqueResource = opaqueRt.rt.GetNativeTexturePtr();
+                                up.reactiveResource = reactRt.rt.GetNativeTexturePtr();
+                            }
+                            else
+                            {
+                                up.enableAutoReactive = 0;
+                            }
+                        }
 
                         Marshal.StructureToPtr(up, data.upscaleParamsPtr, false);
 

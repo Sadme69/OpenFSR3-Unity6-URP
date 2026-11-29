@@ -62,8 +62,17 @@ namespace AMD.FidelityFX.FSR3
         public bool drawFgDebugTearLines = false;
         public bool drawFgDebugPacingLines = false;
 
+        [UnityEngine.Header("Auto Reactive Mask (Particles / Glass / Water)")]
+        [UnityEngine.Tooltip("Uses AMD's official GenerateReactiveMask pass (opaque vs transparent delta) to reduce ghosting on particles, water, and glass. Disabled by default to avoid extra CopyColor overhead.")]
+        public bool enableAutoReactiveMask = false;
+        [UnityEngine.Range(0.0f, 2.0f)]
+        public float reactiveScale = 0.5f;
+        [UnityEngine.Range(0.0f, 1.0f)]
+        public float reactiveCutoffThreshold = 0.2f;
+        [UnityEngine.Range(0.0f, 1.0f)]
+        public float reactiveBinaryValue = 0.9f;
+
         [UnityEngine.Header("Advanced")]
-        public float reactiveScale = 1.0f;
         public float maxTemporalAccumulation = 0.92f;
         public bool autoConfigureRenderScale = true;
         public bool applyToSceneView = false;

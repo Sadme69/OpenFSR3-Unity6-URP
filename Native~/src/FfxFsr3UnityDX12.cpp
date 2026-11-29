@@ -47,6 +47,7 @@ enum FfxUnityStatus : int32_t
 struct FfxUnityUpscaleParams
 {
     void*    colorResource;
+    void*    colorOpaqueResource;
     void*    depthResource;
     void*    motionVectorsResource;
     void*    reactiveResource;
@@ -64,7 +65,11 @@ struct FfxUnityUpscaleParams
     float    cameraFar;
     float    cameraFovVerticalRad;
     float    sharpness;
+    float    reactiveScale;
+    float    reactiveCutoff;
+    float    reactiveBinaryValue;
     int32_t  enableSharpening;
+    int32_t  enableAutoReactive;
     int32_t  resetHistory;
     int32_t  reversedZ;
     int32_t  hdrInput;
@@ -347,6 +352,7 @@ namespace
             return;
 
         auto* colorRes  = static_cast<ID3D12Resource*>(p->colorResource);
+        auto* opaqueRes = static_cast<ID3D12Resource*>(p->colorOpaqueResource);
         auto* depthRes  = static_cast<ID3D12Resource*>(p->depthResource);
         auto* mvRes     = static_cast<ID3D12Resource*>(p->motionVectorsResource);
         auto* reactRes  = static_cast<ID3D12Resource*>(p->reactiveResource);
@@ -359,9 +365,38 @@ namespace
         D3D12RequestState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         D3D12RequestState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         D3D12RequestState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        if (reactRes)
-            D3D12RequestState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         D3D12RequestState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+
+        // Optional Official AMD Auto Reactive Mask pass (reduces ghosting on particles/glass/water)
+        bool generatedReactive = false;
+        if (p->enableAutoReactive && opaqueRes && reactRes)
+        {
+            D3D12RequestState(opaqueRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            D3D12RequestState(reactRes,  D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+
+            ffxDispatchDescUpscaleGenerateReactiveMask reactDesc{};
+            reactDesc.header.type        = FFX_API_DISPATCH_DESC_TYPE_UPSCALE_GENERATEREACTIVEMASK;
+            reactDesc.header.pNext       = nullptr;
+            reactDesc.commandList        = recState.commandList;
+            reactDesc.colorOpaqueOnly    = ffxApiGetResourceDX12(opaqueRes, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+            reactDesc.colorPreUpscale    = ffxApiGetResourceDX12(colorRes,  FFX_API_RESOURCE_STATE_COMPUTE_READ);
+            reactDesc.outReactive        = ffxApiGetResourceDX12(reactRes,  FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+            reactDesc.renderSize.width   = p->renderWidth;
+            reactDesc.renderSize.height  = p->renderHeight;
+            reactDesc.scale              = p->reactiveScale;
+            reactDesc.cutoffThreshold    = p->reactiveCutoff;
+            reactDesc.binaryValue        = p->reactiveBinaryValue;
+            reactDesc.flags              = FFX_UPSCALE_AUTOREACTIVEFLAGS_APPLY_TONEMAP |
+                                           FFX_UPSCALE_AUTOREACTIVEFLAGS_APPLY_THRESHOLD |
+                                           FFX_UPSCALE_AUTOREACTIVEFLAGS_USE_COMPONENTS_MAX;
+
+            if (g_ffxDispatch(&g_UpscaleCtx, &reactDesc.header) == FFX_API_RETURN_OK)
+                generatedReactive = true;
+        }
+        else if (reactRes)
+        {
+            D3D12RequestState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        }
 
         ffxDispatchDescUpscale dispatch{};
         dispatch.header.type  = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
@@ -373,7 +408,7 @@ namespace
         dispatch.motionVectors = ffxApiGetResourceDX12(mvRes,     FFX_API_RESOURCE_STATE_COMPUTE_READ);
         dispatch.output        = ffxApiGetResourceDX12(outputRes, FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
         if (reactRes)
-            dispatch.reactive  = ffxApiGetResourceDX12(reactRes,  FFX_API_RESOURCE_STATE_COMPUTE_READ);
+            dispatch.reactive  = ffxApiGetResourceDX12(reactRes,  generatedReactive ? FFX_API_RESOURCE_STATE_UNORDERED_ACCESS : FFX_API_RESOURCE_STATE_COMPUTE_READ);
 
         dispatch.jitterOffset.x        = p->jitterX;
         dispatch.jitterOffset.y        = p->jitterY;
