@@ -106,7 +106,17 @@ namespace
 {
     IUnityInterfaces*      g_UnityInterfaces = nullptr;
     IUnityGraphics*        g_UnityGraphics   = nullptr;
-    IUnityGraphicsD3D12v8* g_D3D12           = nullptr;
+    IUnityGraphicsD3D12v8* g_D3D12v8         = nullptr;
+    IUnityGraphicsD3D12v7* g_D3D12v7         = nullptr;
+
+    inline bool HasD3D12() { return g_D3D12v8 != nullptr || g_D3D12v7 != nullptr; }
+    inline ID3D12Device* D3D12GetDevice() { return g_D3D12v8 ? g_D3D12v8->GetDevice() : (g_D3D12v7 ? g_D3D12v7->GetDevice() : nullptr); }
+    inline ID3D12Fence* D3D12GetFrameFence() { return g_D3D12v8 ? g_D3D12v8->GetFrameFence() : (g_D3D12v7 ? g_D3D12v7->GetFrameFence() : nullptr); }
+    inline UINT64 D3D12GetNextFenceValue() { return g_D3D12v8 ? g_D3D12v8->GetNextFrameFenceValue() : (g_D3D12v7 ? g_D3D12v7->GetNextFrameFenceValue() : 0); }
+    inline bool D3D12GetRecordingState(UnityGraphicsD3D12RecordingState* s) { return g_D3D12v8 ? g_D3D12v8->CommandRecordingState(s) : (g_D3D12v7 ? g_D3D12v7->CommandRecordingState(s) : false); }
+    inline void D3D12ConfigureEvent(int id, const UnityD3D12PluginEventConfig* cfg) { if (g_D3D12v8) g_D3D12v8->ConfigureEvent(id, cfg); else if (g_D3D12v7) g_D3D12v7->ConfigureEvent(id, cfg); }
+    inline void D3D12RequestState(ID3D12Resource* r, D3D12_RESOURCE_STATES st) { if (g_D3D12v8 && r) g_D3D12v8->RequestResourceState(r, st); }
+    inline void D3D12NotifyState(ID3D12Resource* r, D3D12_RESOURCE_STATES st, bool uav) { if (g_D3D12v8 && r) g_D3D12v8->NotifyResourceState(r, st, uav); }
 
     HMODULE                g_AmdModule       = nullptr;
     PfnFfxCreateContext    g_ffxCreateContext  = nullptr;
@@ -145,10 +155,10 @@ namespace
 
     void WaitForGpuIdle()
     {
-        if (!g_D3D12) return;
-        ID3D12Fence* fence = g_D3D12->GetFrameFence();
+        if (!HasD3D12()) return;
+        ID3D12Fence* fence = D3D12GetFrameFence();
         if (!fence) return;
-        UINT64 target = g_D3D12->GetNextFrameFenceValue();
+        UINT64 target = D3D12GetNextFenceValue();
         if (target > 0 && fence->GetCompletedValue() < target - 1)
         {
             HANDLE ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
@@ -322,14 +332,14 @@ namespace
 
     void HandleUpscaleDispatch(const FfxUnityUpscaleParams* p)
     {
-        if (!p || !g_D3D12 || !LoadAmdFidelityFXDll())
+        if (!p || !HasD3D12() || !LoadAmdFidelityFXDll())
             return;
 
-        ID3D12Device* device = g_D3D12->GetDevice();
+        ID3D12Device* device = D3D12GetDevice();
         if (!device) return;
 
         UnityGraphicsD3D12RecordingState recState{};
-        if (!g_D3D12->CommandRecordingState(&recState) || !recState.commandList)
+        if (!D3D12GetRecordingState(&recState) || !recState.commandList)
             return;
 
         std::lock_guard<std::mutex> lock(g_Mutex);
@@ -345,13 +355,13 @@ namespace
         if (!colorRes || !depthRes || !mvRes || !outputRes)
             return;
 
-        // Ask Unity's D3D12 backend to insert barriers into expected states
-        g_D3D12->RequestResourceState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        g_D3D12->RequestResourceState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        g_D3D12->RequestResourceState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        // Ask Unity's D3D12 backend to insert barriers into expected states (on D3D12v8+)
+        D3D12RequestState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        D3D12RequestState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        D3D12RequestState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         if (reactRes)
-            g_D3D12->RequestResourceState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        g_D3D12->RequestResourceState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            D3D12RequestState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        D3D12RequestState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 
         ffxDispatchDescUpscale dispatch{};
         dispatch.header.type  = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
@@ -388,18 +398,18 @@ namespace
         if (g_LastFfxError == FFX_API_RETURN_OK)
             g_DispatchCount++;
 
-        // Notify Unity of post-dispatch resource states
-        g_D3D12->NotifyResourceState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
-        g_D3D12->NotifyResourceState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
-        g_D3D12->NotifyResourceState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        // Notify Unity of post-dispatch resource states (on D3D12v8+)
+        D3D12NotifyState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        D3D12NotifyState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        D3D12NotifyState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
         if (reactRes)
-            g_D3D12->NotifyResourceState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
-        g_D3D12->NotifyResourceState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
+            D3D12NotifyState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        D3D12NotifyState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
     }
 
     void HandleFgConfigure(const FfxUnityFrameGenParams* p)
     {
-        if (!p || !g_D3D12 || !LoadAmdFidelityFXDll())
+        if (!p || !HasD3D12() || !LoadAmdFidelityFXDll())
             return;
 
         // Look up AMD's FfxFrameInterpolationSwapChain created at boot by our dxgi.dll proxy
@@ -431,7 +441,7 @@ namespace
         uint32_t dispH = scH > 0 ? scH : p->displayHeight;
 
         std::lock_guard<std::mutex> lock(g_Mutex);
-        ID3D12Device* device = g_D3D12->GetDevice();
+        ID3D12Device* device = D3D12GetDevice();
         if (!device) return;
 
         if (!g_FgCtx || g_FgDisplayW != dispW || g_FgDisplayH != dispH)
@@ -503,11 +513,11 @@ namespace
 
     void HandleFgPrepareDispatch(const FfxUnityFrameGenParams* p)
     {
-        if (!p || !g_FgCtx || !g_D3D12 || !g_ffxDispatch || !p->enabled)
+        if (!p || !g_FgCtx || !HasD3D12() || !g_ffxDispatch || !p->enabled)
             return;
 
         UnityGraphicsD3D12RecordingState recState{};
-        if (!g_D3D12->CommandRecordingState(&recState) || !recState.commandList)
+        if (!D3D12GetRecordingState(&recState) || !recState.commandList)
             return;
 
         std::lock_guard<std::mutex> lock(g_Mutex);
@@ -515,8 +525,8 @@ namespace
         auto* mvRes    = static_cast<ID3D12Resource*>(p->motionVectorsResource);
         if (!depthRes || !mvRes) return;
 
-        g_D3D12->RequestResourceState(depthRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
-        g_D3D12->RequestResourceState(mvRes,    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        D3D12RequestState(depthRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        D3D12RequestState(mvRes,    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
 
         ffxDispatchDescFrameGenerationPrepareCameraInfo camInfo{};
         camInfo.header.type  = FFX_API_DISPATCH_DESC_TYPE_FRAMEGENERATION_PREPARE_CAMERAINFO;
@@ -548,8 +558,8 @@ namespace
 
         g_LastFfxError = g_ffxDispatch(&g_FgCtx, &prep.header);
 
-        g_D3D12->NotifyResourceState(depthRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
-        g_D3D12->NotifyResourceState(mvRes,    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        D3D12NotifyState(depthRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        D3D12NotifyState(mvRes,    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
     }
 
     void UNITY_INTERFACE_API OnRenderEventAndData(int eventId, void* data)
@@ -583,24 +593,28 @@ namespace
         {
             if (g_UnityGraphics && g_UnityGraphics->GetRenderer() == kUnityGfxRendererD3D12)
             {
-                g_D3D12 = g_UnityInterfaces->Get<IUnityGraphicsD3D12v8>();
-                if (g_D3D12)
+                // Support Unity 6.1-6.3+ (IUnityGraphicsD3D12v8) AND Unity 6.0 LTS (IUnityGraphicsD3D12v7)
+                g_D3D12v8 = g_UnityInterfaces->Get<IUnityGraphicsD3D12v8>();
+                if (!g_D3D12v8)
+                    g_D3D12v7 = g_UnityInterfaces->Get<IUnityGraphicsD3D12v7>();
+
+                if (HasD3D12())
                 {
                     // Configure render-thread events (CommandRecordingState access, zero per-frame GPU flushes!)
                     UnityD3D12PluginEventConfig renderCfg{};
                     renderCfg.graphicsQueueAccess = kUnityD3D12GraphicsQueueAccess_DontCare;
                     renderCfg.flags = kUnityD3D12EventConfigFlag_ModifiesCommandBuffersState;
                     renderCfg.ensureActiveRenderTextureIsBound = false;
-                    g_D3D12->ConfigureEvent(kEventUpscaleDispatch,   &renderCfg);
-                    g_D3D12->ConfigureEvent(kEventFgPrepareDispatch, &renderCfg);
-                    g_D3D12->ConfigureEvent(kEventFgConfigure,       &renderCfg);
+                    D3D12ConfigureEvent(kEventUpscaleDispatch,   &renderCfg);
+                    D3D12ConfigureEvent(kEventFgPrepareDispatch, &renderCfg);
+                    D3D12ConfigureEvent(kEventFgConfigure,       &renderCfg);
 
                     // Only shutdown flushes the queue
                     UnityD3D12PluginEventConfig queueCfg{};
                     queueCfg.graphicsQueueAccess = kUnityD3D12GraphicsQueueAccess_Allow;
                     queueCfg.flags = kUnityD3D12EventConfigFlag_FlushCommandBuffers | kUnityD3D12EventConfigFlag_SyncWorkerThreads;
                     queueCfg.ensureActiveRenderTextureIsBound = false;
-                    g_D3D12->ConfigureEvent(kEventShutdown, &queueCfg);
+                    D3D12ConfigureEvent(kEventShutdown, &queueCfg);
 
                     if (LoadAmdFidelityFXDll())
                         g_Status = kStatusReadyUpscaleOnly;
@@ -616,7 +630,8 @@ namespace
             std::lock_guard<std::mutex> lock(g_Mutex);
             DestroyFrameGenContexts();
             DestroyUpscaleContext();
-            g_D3D12 = nullptr;
+            g_D3D12v8 = nullptr;
+            g_D3D12v7 = nullptr;
         }
     }
 } // anonymous namespace
