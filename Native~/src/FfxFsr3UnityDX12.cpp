@@ -1,0 +1,717 @@
+// ============================================================================
+// AMD FidelityFX FSR 3.1.3 (Upscaling + Frame Generation) Native DX12 Plugin
+// Built for Unity 6 (6000.3.18f1) — IUnityGraphicsD3D12v8 + AMD ffx_api v1.1.4
+// License: MIT
+// ============================================================================
+
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+
+// Unity 6000.3.18f1 Native Plugin API
+#include "IUnityInterface.h"
+#include "IUnityGraphics.h"
+#include "IUnityGraphicsD3D12.h"
+
+// Official AMD FidelityFX SDK v1.1.4 C API
+#include "ffx_api/ffx_api.h"
+#include "ffx_api/ffx_api_types.h"
+#include "ffx_api/ffx_upscale.h"
+#include "ffx_api/ffx_framegeneration.h"
+#include "ffx_api/dx12/ffx_api_dx12.h"
+
+// Event IDs invoked from C# via CommandBuffer.IssuePluginEventAndData
+static constexpr int kEventUpscaleDispatch   = 1001;
+static constexpr int kEventFgPrepareDispatch = 1002;
+static constexpr int kEventFgConfigure       = 1003;
+static constexpr int kEventShutdown          = 1004;
+
+// Status codes exposed to Unity C# Inspector
+enum FfxUnityStatus : int32_t
+{
+    kStatusUninitialized       = 0,
+    kStatusReadyUpscaleOnly    = 1, // DX12 + amd_fidelityfx_dx12.dll active (Editor: no SwapChain for FG)
+    kStatusReadyUpscaleAndFG   = 2, // DX12 + Upscaler + Frame Generation SwapChain active (Standalone Build)
+    kStatusNotD3D12            = -1,
+    kStatusAmdDllMissing       = -2,
+    kStatusContextCreateFailed = -3,
+};
+
+// Struct passed from C# for Upscale dispatch (matches StructLayout.Sequential)
+struct FfxUnityUpscaleParams
+{
+    void*    colorResource;
+    void*    depthResource;
+    void*    motionVectorsResource;
+    void*    reactiveResource;
+    void*    outputResource;
+    uint32_t renderWidth;
+    uint32_t renderHeight;
+    uint32_t displayWidth;
+    uint32_t displayHeight;
+    float    jitterX;
+    float    jitterY;
+    float    mvScaleX;
+    float    mvScaleY;
+    float    frameTimeDeltaMs;
+    float    cameraNear;
+    float    cameraFar;
+    float    cameraFovVerticalRad;
+    float    sharpness;
+    int32_t  enableSharpening;
+    int32_t  resetHistory;
+    int32_t  reversedZ;
+    int32_t  hdrInput;
+    int32_t  drawDebugView;
+};
+
+// Struct passed from C# for Frame Generation Prepare + Configure
+struct FfxUnityFrameGenParams
+{
+    void*    depthResource;
+    void*    motionVectorsResource;
+    void*    hudlessResource;
+    uint64_t frameId;
+    uint32_t renderWidth;
+    uint32_t renderHeight;
+    uint32_t displayWidth;
+    uint32_t displayHeight;
+    float    jitterX;
+    float    jitterY;
+    float    mvScaleX;
+    float    mvScaleY;
+    float    frameTimeDeltaMs;
+    float    cameraNear;
+    float    cameraFar;
+    float    cameraFovVerticalRad;
+    float    cameraPos[3];
+    float    cameraUp[3];
+    float    cameraRight[3];
+    float    cameraForward[3];
+    int32_t  enabled;
+    int32_t  allowAsync;
+    int32_t  reset;
+    int32_t  reversedZ;
+    int32_t  drawDebugTearLines;
+    int32_t  drawDebugPacingLines;
+};
+
+namespace
+{
+    IUnityInterfaces*      g_UnityInterfaces = nullptr;
+    IUnityGraphics*        g_UnityGraphics   = nullptr;
+    IUnityGraphicsD3D12v8* g_D3D12           = nullptr;
+
+    HMODULE                g_AmdModule       = nullptr;
+    PfnFfxCreateContext    g_ffxCreateContext  = nullptr;
+    PfnFfxDestroyContext   g_ffxDestroyContext = nullptr;
+    PfnFfxConfigure        g_ffxConfigure      = nullptr;
+    PfnFfxQuery            g_ffxQuery          = nullptr;
+    PfnFfxDispatch         g_ffxDispatch       = nullptr;
+
+    ffxContext             g_UpscaleCtx      = nullptr;
+    uint32_t               g_UpscaleMaxW     = 0;
+    uint32_t               g_UpscaleMaxH     = 0;
+    uint32_t               g_UpscaleFlags    = 0;
+
+    ffxContext             g_FgSwapChainCtx  = nullptr;
+    ffxContext             g_FgCtx           = nullptr;
+    IDXGISwapChain4*       g_WrappedSwapChain = nullptr;
+    uint32_t               g_FgDisplayW      = 0;
+    uint32_t               g_FgDisplayH      = 0;
+    bool                   g_FgResetPending  = false;
+
+    int32_t                g_Status          = kStatusUninitialized;
+    ffxReturnCode_t        g_LastFfxError    = FFX_API_RETURN_OK;
+    uint64_t               g_DispatchCount   = 0;
+    uint64_t               g_FgGenCount      = 0;
+    std::mutex             g_Mutex;
+
+    void FgDiagLog(const char* msg)
+    {
+        OutputDebugStringA(msg);
+        if (GetEnvironmentVariableA("FFX_FG_DEBUG_LOG", nullptr, 0) > 0)
+        {
+            FILE* f = fopen("ffx_fg_proxy.log", "a");
+            if (f) { fprintf(f, "%s\n", msg); fclose(f); }
+        }
+    }
+
+    void WaitForGpuIdle()
+    {
+        if (!g_D3D12) return;
+        ID3D12Fence* fence = g_D3D12->GetFrameFence();
+        if (!fence) return;
+        UINT64 target = g_D3D12->GetNextFrameFenceValue();
+        if (target > 0 && fence->GetCompletedValue() < target - 1)
+        {
+            HANDLE ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+            if (ev)
+            {
+                fence->SetEventOnCompletion(target - 1, ev);
+                WaitForSingleObject(ev, 1000);
+                CloseHandle(ev);
+            }
+        }
+    }
+
+    bool LoadAmdFidelityFXDll()
+    {
+        if (g_AmdModule != nullptr && g_ffxCreateContext != nullptr)
+            return true;
+
+        // First try loading amd_fidelityfx_dx12.dll from the same folder as this plugin DLL
+        HMODULE selfMod = nullptr;
+        if (GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                reinterpret_cast<LPCWSTR>(&LoadAmdFidelityFXDll),
+                &selfMod))
+        {
+            wchar_t path[MAX_PATH] = {};
+            if (GetModuleFileNameW(selfMod, path, MAX_PATH) > 0)
+            {
+                wchar_t* slash = wcsrchr(path, L'\\');
+                if (slash)
+                {
+                    wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - path), L"amd_fidelityfx_dx12.dll");
+                    g_AmdModule = LoadLibraryW(path);
+                }
+            }
+        }
+
+        if (!g_AmdModule)
+            g_AmdModule = LoadLibraryW(L"amd_fidelityfx_dx12.dll");
+
+        if (!g_AmdModule)
+        {
+            g_Status = kStatusAmdDllMissing;
+            return false;
+        }
+
+        g_ffxCreateContext  = reinterpret_cast<PfnFfxCreateContext>(GetProcAddress(g_AmdModule, "ffxCreateContext"));
+        g_ffxDestroyContext = reinterpret_cast<PfnFfxDestroyContext>(GetProcAddress(g_AmdModule, "ffxDestroyContext"));
+        g_ffxConfigure      = reinterpret_cast<PfnFfxConfigure>(GetProcAddress(g_AmdModule, "ffxConfigure"));
+        g_ffxQuery          = reinterpret_cast<PfnFfxQuery>(GetProcAddress(g_AmdModule, "ffxQuery"));
+        g_ffxDispatch       = reinterpret_cast<PfnFfxDispatch>(GetProcAddress(g_AmdModule, "ffxDispatch"));
+
+        if (!g_ffxCreateContext || !g_ffxDestroyContext || !g_ffxConfigure || !g_ffxQuery || !g_ffxDispatch)
+        {
+            g_Status = kStatusAmdDllMissing;
+            return false;
+        }
+        return true;
+    }
+
+    void DestroyUpscaleContext()
+    {
+        if (g_UpscaleCtx && g_ffxDestroyContext)
+        {
+            // Never destroy DX12 resources while previous frames are still executing on the GPU
+            WaitForGpuIdle();
+            g_ffxDestroyContext(&g_UpscaleCtx, nullptr);
+            g_UpscaleCtx = nullptr;
+            g_UpscaleMaxW = 0;
+            g_UpscaleMaxH = 0;
+        }
+    }
+
+    void DestroyFrameGenContexts()
+    {
+        if ((g_FgCtx || g_FgSwapChainCtx) && g_ffxDestroyContext)
+        {
+            WaitForGpuIdle();
+        }
+        if (g_FgCtx && g_ffxDestroyContext)
+        {
+            g_ffxDestroyContext(&g_FgCtx, nullptr);
+            g_FgCtx = nullptr;
+        }
+        if (g_FgSwapChainCtx && g_ffxDestroyContext)
+        {
+            g_ffxDestroyContext(&g_FgSwapChainCtx, nullptr);
+            g_FgSwapChainCtx = nullptr;
+        }
+        g_WrappedSwapChain = nullptr;
+        g_FgDisplayW = 0;
+        g_FgDisplayH = 0;
+    }
+
+    bool EnsureUpscaleContext(ID3D12Device* device, const FfxUnityUpscaleParams& p)
+    {
+        uint32_t flags = FFX_UPSCALE_ENABLE_AUTO_EXPOSURE;
+        if (p.hdrInput)  flags |= FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE;
+        if (p.reversedZ) flags |= FFX_UPSCALE_ENABLE_DEPTH_INVERTED;
+
+        // Reuse existing context whenever current display size fits inside maxUpscaleSize (avoids resize stalls/hangs!)
+        if (g_UpscaleCtx &&
+            p.displayWidth <= g_UpscaleMaxW &&
+            p.displayHeight <= g_UpscaleMaxH &&
+            flags == g_UpscaleFlags)
+        {
+            return true;
+        }
+
+        DestroyUpscaleContext();
+
+        uint32_t allocW = p.displayWidth > g_UpscaleMaxW ? p.displayWidth : g_UpscaleMaxW;
+        uint32_t allocH = p.displayHeight > g_UpscaleMaxH ? p.displayHeight : g_UpscaleMaxH;
+        if (allocW < 1920) allocW = 1920;
+        if (allocH < 1080) allocH = 1080;
+
+        ffxCreateBackendDX12Desc backendDesc{};
+        backendDesc.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_DX12;
+        backendDesc.header.pNext = nullptr;
+        backendDesc.device = device;
+
+        ffxCreateContextDescUpscale createDesc{};
+        createDesc.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
+        createDesc.header.pNext = &backendDesc.header;
+        createDesc.flags = flags;
+        createDesc.maxRenderSize.width   = allocW;
+        createDesc.maxRenderSize.height  = allocH;
+        createDesc.maxUpscaleSize.width  = allocW;
+        createDesc.maxUpscaleSize.height = allocH;
+        createDesc.fpMessage = nullptr;
+
+        g_LastFfxError = g_ffxCreateContext(&g_UpscaleCtx, &createDesc.header, nullptr);
+        if (g_LastFfxError != FFX_API_RETURN_OK)
+        {
+            g_UpscaleCtx = nullptr;
+            g_Status = kStatusContextCreateFailed;
+            return false;
+        }
+
+        g_UpscaleMaxW  = allocW;
+        g_UpscaleMaxH  = allocH;
+        g_UpscaleFlags = flags;
+        if (g_Status < kStatusReadyUpscaleOnly)
+            g_Status = kStatusReadyUpscaleOnly;
+        return true;
+    }
+
+    // AMD official Frame Generation dispatch callback (invoked by AMD's swapchain during Present)
+    ffxReturnCode_t FfxFrameGenCallback(ffxDispatchDescFrameGeneration* params, void* /*pUserCtx*/)
+    {
+        if (!g_FgCtx || !g_ffxDispatch || !params)
+            return FFX_API_RETURN_ERROR_PARAMETER;
+
+        if (g_FgResetPending)
+        {
+            params->reset = true;
+            g_FgResetPending = false;
+        }
+        ffxReturnCode_t rc = g_ffxDispatch(&g_FgCtx, &params->header);
+        if (rc == FFX_API_RETURN_OK)
+        {
+            g_FgGenCount++;
+            if (g_FgGenCount == 1 || g_FgGenCount == 60 || g_FgGenCount == 180)
+            {
+                char buf[160];
+                snprintf(buf, sizeof(buf), "[FfxFsr3UnityDX12] REAL AMD FRAME GENERATION ACTIVE! Generated frames: %llu (numGeneratedFrames=%u)", (unsigned long long)g_FgGenCount, params->numGeneratedFrames);
+                FgDiagLog(buf);
+            }
+        }
+        return rc;
+    }
+
+    void HandleUpscaleDispatch(const FfxUnityUpscaleParams* p)
+    {
+        if (!p || !g_D3D12 || !LoadAmdFidelityFXDll())
+            return;
+
+        ID3D12Device* device = g_D3D12->GetDevice();
+        if (!device) return;
+
+        UnityGraphicsD3D12RecordingState recState{};
+        if (!g_D3D12->CommandRecordingState(&recState) || !recState.commandList)
+            return;
+
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        if (!EnsureUpscaleContext(device, *p))
+            return;
+
+        auto* colorRes  = static_cast<ID3D12Resource*>(p->colorResource);
+        auto* depthRes  = static_cast<ID3D12Resource*>(p->depthResource);
+        auto* mvRes     = static_cast<ID3D12Resource*>(p->motionVectorsResource);
+        auto* reactRes  = static_cast<ID3D12Resource*>(p->reactiveResource);
+        auto* outputRes = static_cast<ID3D12Resource*>(p->outputResource);
+
+        if (!colorRes || !depthRes || !mvRes || !outputRes)
+            return;
+
+        // Ask Unity's D3D12 backend to insert barriers into expected states
+        g_D3D12->RequestResourceState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        g_D3D12->RequestResourceState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        g_D3D12->RequestResourceState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        if (reactRes)
+            g_D3D12->RequestResourceState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        g_D3D12->RequestResourceState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+
+        ffxDispatchDescUpscale dispatch{};
+        dispatch.header.type  = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
+        dispatch.header.pNext = nullptr;
+        dispatch.commandList  = recState.commandList;
+
+        dispatch.color         = ffxApiGetResourceDX12(colorRes,  FFX_API_RESOURCE_STATE_COMPUTE_READ);
+        dispatch.depth         = ffxApiGetResourceDX12(depthRes,  FFX_API_RESOURCE_STATE_COMPUTE_READ);
+        dispatch.motionVectors = ffxApiGetResourceDX12(mvRes,     FFX_API_RESOURCE_STATE_COMPUTE_READ);
+        dispatch.output        = ffxApiGetResourceDX12(outputRes, FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
+        if (reactRes)
+            dispatch.reactive  = ffxApiGetResourceDX12(reactRes,  FFX_API_RESOURCE_STATE_COMPUTE_READ);
+
+        dispatch.jitterOffset.x        = p->jitterX;
+        dispatch.jitterOffset.y        = p->jitterY;
+        dispatch.motionVectorScale.x   = p->mvScaleX;
+        dispatch.motionVectorScale.y   = p->mvScaleY;
+        dispatch.renderSize.width      = p->renderWidth;
+        dispatch.renderSize.height     = p->renderHeight;
+        dispatch.upscaleSize.width     = p->displayWidth;
+        dispatch.upscaleSize.height    = p->displayHeight;
+        dispatch.enableSharpening      = p->enableSharpening != 0;
+        dispatch.sharpness             = p->sharpness;
+        dispatch.frameTimeDelta        = p->frameTimeDeltaMs > 0.01f ? p->frameTimeDeltaMs : 16.67f;
+        dispatch.preExposure           = 1.0f;
+        dispatch.reset                 = p->resetHistory != 0;
+        dispatch.cameraNear            = p->cameraNear;
+        dispatch.cameraFar             = p->cameraFar;
+        dispatch.cameraFovAngleVertical = p->cameraFovVerticalRad;
+        dispatch.viewSpaceToMetersFactor = 1.0f;
+        dispatch.flags                 = p->drawDebugView ? FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW : 0;
+
+        g_LastFfxError = g_ffxDispatch(&g_UpscaleCtx, &dispatch.header);
+        if (g_LastFfxError == FFX_API_RETURN_OK)
+            g_DispatchCount++;
+
+        // Notify Unity of post-dispatch resource states
+        g_D3D12->NotifyResourceState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        g_D3D12->NotifyResourceState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        g_D3D12->NotifyResourceState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        if (reactRes)
+            g_D3D12->NotifyResourceState(reactRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        g_D3D12->NotifyResourceState(outputRes, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
+    }
+
+    void HandleFgConfigure(const FfxUnityFrameGenParams* p)
+    {
+        if (!p || !g_D3D12 || !LoadAmdFidelityFXDll())
+            return;
+
+        // Look up AMD's FfxFrameInterpolationSwapChain created at boot by our dxgi.dll proxy
+        using PfnProxyGetSwapChain = int32_t(WINAPI*)(IDXGISwapChain4**, DXGI_FORMAT*, uint32_t*, uint32_t*);
+        static PfnProxyGetSwapChain s_GetProxySc = nullptr;
+        static bool s_CheckedProxy = false;
+        if (!s_CheckedProxy)
+        {
+            s_CheckedProxy = true;
+            HMODULE dxgiMod = GetModuleHandleW(L"dxgi.dll");
+            if (dxgiMod)
+                s_GetProxySc = reinterpret_cast<PfnProxyGetSwapChain>(GetProcAddress(dxgiMod, "FfxProxy_GetSwapChain"));
+        }
+
+        if (!s_GetProxySc)
+        {
+            if (g_Status != kStatusContextCreateFailed)
+                g_Status = kStatusReadyUpscaleOnly;
+            return;
+        }
+
+        IDXGISwapChain4* proxySc = nullptr;
+        DXGI_FORMAT scFmt = DXGI_FORMAT_R8G8B8A8_UNORM;
+        uint32_t scW = 0, scH = 0;
+        if (!s_GetProxySc(&proxySc, &scFmt, &scW, &scH) || !proxySc)
+            return;
+
+        uint32_t dispW = scW > 0 ? scW : p->displayWidth;
+        uint32_t dispH = scH > 0 ? scH : p->displayHeight;
+
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        ID3D12Device* device = g_D3D12->GetDevice();
+        if (!device) return;
+
+        if (!g_FgCtx || g_FgDisplayW != dispW || g_FgDisplayH != dispH)
+        {
+            if (g_FgCtx && g_ffxDestroyContext)
+            {
+                WaitForGpuIdle();
+                g_ffxDestroyContext(&g_FgCtx, nullptr);
+                g_FgCtx = nullptr;
+            }
+
+            ffxCreateBackendDX12Desc backendDesc{};
+            backendDesc.header.type  = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_DX12;
+            backendDesc.header.pNext = nullptr;
+            backendDesc.device       = device;
+
+            ffxCreateContextDescFrameGeneration fgCreate{};
+            fgCreate.header.type         = FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION;
+            fgCreate.header.pNext        = &backendDesc.header;
+            fgCreate.flags               = (p->reversedZ ? FFX_FRAMEGENERATION_ENABLE_DEPTH_INVERTED : 0) |
+                                           (p->allowAsync ? FFX_FRAMEGENERATION_ENABLE_ASYNC_WORKLOAD_SUPPORT : 0);
+            fgCreate.displaySize.width   = dispW;
+            fgCreate.displaySize.height  = dispH;
+            fgCreate.maxRenderSize.width = dispW;
+            fgCreate.maxRenderSize.height= dispH;
+            fgCreate.backBufferFormat    = ffxApiGetSurfaceFormatDX12(scFmt);
+
+            g_LastFfxError = g_ffxCreateContext(&g_FgCtx, &fgCreate.header, nullptr);
+            if (g_LastFfxError != FFX_API_RETURN_OK)
+            {
+                char buf[128];
+                snprintf(buf, sizeof(buf), "[FfxFsr3UnityDX12] ffxCreateContext(FG) failed: %d", (int)g_LastFfxError);
+                FgDiagLog(buf);
+                g_FgCtx = nullptr;
+                return;
+            }
+
+            g_WrappedSwapChain = proxySc;
+            g_FgDisplayW = dispW;
+            g_FgDisplayH = dispH;
+            g_Status = kStatusReadyUpscaleAndFG;
+
+            char buf[160];
+            snprintf(buf, sizeof(buf), "[FfxFsr3UnityDX12] Created AMD FG Context (%ux%u, fmt=%d) bound to boot-time proxy swapchain!", dispW, dispH, (int)scFmt);
+            FgDiagLog(buf);
+        }
+
+        if (p->reset) g_FgResetPending = true;
+
+        ffxConfigureDescFrameGeneration cfg{};
+        cfg.header.type             = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION;
+        cfg.header.pNext            = nullptr;
+        cfg.swapChain               = g_WrappedSwapChain;
+        cfg.presentCallback         = nullptr;
+        cfg.frameGenerationCallback = FfxFrameGenCallback;
+        cfg.frameGenerationEnabled  = p->enabled != 0;
+        cfg.allowAsyncWorkloads     = p->allowAsync != 0;
+        cfg.onlyPresentGenerated    = false;
+        cfg.generationRect.left     = 0;
+        cfg.generationRect.top      = 0;
+        cfg.generationRect.width    = static_cast<int32_t>(dispW);
+        cfg.generationRect.height   = static_cast<int32_t>(dispH);
+        cfg.frameID                 = p->frameId;
+        cfg.flags                   = (p->drawDebugTearLines ? FFX_FRAMEGENERATION_FLAG_DRAW_DEBUG_TEAR_LINES : 0) |
+                                      (p->drawDebugPacingLines ? FFX_FRAMEGENERATION_FLAG_DRAW_DEBUG_PACING_LINES : 0);
+
+        g_LastFfxError = g_ffxConfigure(&g_FgCtx, &cfg.header);
+    }
+
+    void HandleFgPrepareDispatch(const FfxUnityFrameGenParams* p)
+    {
+        if (!p || !g_FgCtx || !g_D3D12 || !g_ffxDispatch || !p->enabled)
+            return;
+
+        UnityGraphicsD3D12RecordingState recState{};
+        if (!g_D3D12->CommandRecordingState(&recState) || !recState.commandList)
+            return;
+
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        auto* depthRes = static_cast<ID3D12Resource*>(p->depthResource);
+        auto* mvRes    = static_cast<ID3D12Resource*>(p->motionVectorsResource);
+        if (!depthRes || !mvRes) return;
+
+        g_D3D12->RequestResourceState(depthRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        g_D3D12->RequestResourceState(mvRes,    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+
+        ffxDispatchDescFrameGenerationPrepareCameraInfo camInfo{};
+        camInfo.header.type  = FFX_API_DISPATCH_DESC_TYPE_FRAMEGENERATION_PREPARE_CAMERAINFO;
+        camInfo.header.pNext = nullptr;
+        std::memcpy(camInfo.cameraPosition, p->cameraPos,     sizeof(float) * 3);
+        std::memcpy(camInfo.cameraUp,       p->cameraUp,      sizeof(float) * 3);
+        std::memcpy(camInfo.cameraRight,    p->cameraRight,   sizeof(float) * 3);
+        std::memcpy(camInfo.cameraForward,  p->cameraForward, sizeof(float) * 3);
+
+        ffxDispatchDescFrameGenerationPrepare prep{};
+        prep.header.type            = FFX_API_DISPATCH_DESC_TYPE_FRAMEGENERATION_PREPARE;
+        prep.header.pNext           = &camInfo.header;
+        prep.frameID                = p->frameId;
+        prep.flags                  = 0;
+        prep.commandList            = recState.commandList;
+        prep.renderSize.width       = p->renderWidth;
+        prep.renderSize.height      = p->renderHeight;
+        prep.jitterOffset.x         = p->jitterX;
+        prep.jitterOffset.y         = p->jitterY;
+        prep.motionVectorScale.x    = p->mvScaleX;
+        prep.motionVectorScale.y    = p->mvScaleY;
+        prep.frameTimeDelta         = p->frameTimeDeltaMs > 0.01f ? p->frameTimeDeltaMs : 16.67f;
+        prep.cameraNear             = p->cameraNear;
+        prep.cameraFar              = p->cameraFar;
+        prep.cameraFovAngleVertical = p->cameraFovVerticalRad;
+        prep.viewSpaceToMetersFactor = 1.0f;
+        prep.depth                  = ffxApiGetResourceDX12(depthRes, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+        prep.motionVectors          = ffxApiGetResourceDX12(mvRes,    FFX_API_RESOURCE_STATE_COMPUTE_READ);
+
+        g_LastFfxError = g_ffxDispatch(&g_FgCtx, &prep.header);
+
+        g_D3D12->NotifyResourceState(depthRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        g_D3D12->NotifyResourceState(mvRes,    D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+    }
+
+    void UNITY_INTERFACE_API OnRenderEventAndData(int eventId, void* data)
+    {
+        switch (eventId)
+        {
+        case kEventUpscaleDispatch:
+            HandleUpscaleDispatch(static_cast<const FfxUnityUpscaleParams*>(data));
+            break;
+        case kEventFgPrepareDispatch:
+            HandleFgPrepareDispatch(static_cast<const FfxUnityFrameGenParams*>(data));
+            break;
+        case kEventFgConfigure:
+            HandleFgConfigure(static_cast<const FfxUnityFrameGenParams*>(data));
+            break;
+        case kEventShutdown:
+        {
+            std::lock_guard<std::mutex> lock(g_Mutex);
+            DestroyFrameGenContexts();
+            DestroyUpscaleContext();
+            break;
+        }
+        default:
+            break;
+        }
+    }
+
+    void UNITY_INTERFACE_API OnGraphicsDeviceEvent(UnityGfxDeviceEventType eventType)
+    {
+        if (eventType == kUnityGfxDeviceEventInitialize)
+        {
+            if (g_UnityGraphics && g_UnityGraphics->GetRenderer() == kUnityGfxRendererD3D12)
+            {
+                g_D3D12 = g_UnityInterfaces->Get<IUnityGraphicsD3D12v8>();
+                if (g_D3D12)
+                {
+                    // Configure render-thread events (CommandRecordingState access, zero per-frame GPU flushes!)
+                    UnityD3D12PluginEventConfig renderCfg{};
+                    renderCfg.graphicsQueueAccess = kUnityD3D12GraphicsQueueAccess_DontCare;
+                    renderCfg.flags = kUnityD3D12EventConfigFlag_ModifiesCommandBuffersState;
+                    renderCfg.ensureActiveRenderTextureIsBound = false;
+                    g_D3D12->ConfigureEvent(kEventUpscaleDispatch,   &renderCfg);
+                    g_D3D12->ConfigureEvent(kEventFgPrepareDispatch, &renderCfg);
+                    g_D3D12->ConfigureEvent(kEventFgConfigure,       &renderCfg);
+
+                    // Only shutdown flushes the queue
+                    UnityD3D12PluginEventConfig queueCfg{};
+                    queueCfg.graphicsQueueAccess = kUnityD3D12GraphicsQueueAccess_Allow;
+                    queueCfg.flags = kUnityD3D12EventConfigFlag_FlushCommandBuffers | kUnityD3D12EventConfigFlag_SyncWorkerThreads;
+                    queueCfg.ensureActiveRenderTextureIsBound = false;
+                    g_D3D12->ConfigureEvent(kEventShutdown, &queueCfg);
+
+                    if (LoadAmdFidelityFXDll())
+                        g_Status = kStatusReadyUpscaleOnly;
+                }
+            }
+            else
+            {
+                g_Status = kStatusNotD3D12;
+            }
+        }
+        else if (eventType == kUnityGfxDeviceEventShutdown)
+        {
+            std::lock_guard<std::mutex> lock(g_Mutex);
+            DestroyFrameGenContexts();
+            DestroyUpscaleContext();
+            g_D3D12 = nullptr;
+        }
+    }
+} // anonymous namespace
+
+extern "C"
+{
+    void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API UnityPluginLoad(IUnityInterfaces* unityInterfaces)
+    {
+        g_UnityInterfaces = unityInterfaces;
+        g_UnityGraphics   = g_UnityInterfaces->Get<IUnityGraphics>();
+        if (g_UnityGraphics)
+        {
+            g_UnityGraphics->RegisterDeviceEventCallback(OnGraphicsDeviceEvent);
+            OnGraphicsDeviceEvent(kUnityGfxDeviceEventInitialize);
+        }
+    }
+
+    void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API UnityPluginUnload()
+    {
+        if (g_UnityGraphics)
+            g_UnityGraphics->UnregisterDeviceEventCallback(OnGraphicsDeviceEvent);
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        DestroyFrameGenContexts();
+        DestroyUpscaleContext();
+    }
+
+    UnityRenderingEventAndData UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetRenderEventAndDataFunc()
+    {
+        return OnRenderEventAndData;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetStatus()
+    {
+        return g_Status;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetLastError()
+    {
+        return static_cast<int32_t>(g_LastFfxError);
+    }
+
+    uint64_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetDispatchCount()
+    {
+        return g_DispatchCount;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_IsNativeReady()
+    {
+        return (g_Status == kStatusReadyUpscaleOnly || g_Status == kStatusReadyUpscaleAndFG) ? 1 : 0;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_IsFrameGenActive()
+    {
+        return (g_Status == kStatusReadyUpscaleAndFG && g_FgCtx != nullptr) ? 1 : 0;
+    }
+
+    float UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_QueryUpscaleRatio(uint32_t qualityMode)
+    {
+        if (!LoadAmdFidelityFXDll() || !g_ffxQuery) return 1.5f;
+        float ratio = 1.5f;
+        ffxQueryDescUpscaleGetUpscaleRatioFromQualityMode q{};
+        q.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETUPSCALERATIOFROMQUALITYMODE;
+        q.qualityMode = qualityMode;
+        q.pOutUpscaleRatio = &ratio;
+        g_ffxQuery(nullptr, &q.header);
+        return ratio;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_QueryJitterPhaseCount(uint32_t renderW, uint32_t displayW)
+    {
+        if (!LoadAmdFidelityFXDll() || !g_ffxQuery) return 8;
+        int32_t phases = 8;
+        ffxQueryDescUpscaleGetJitterPhaseCount q{};
+        q.header.type  = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTERPHASECOUNT;
+        q.renderWidth  = renderW;
+        q.displayWidth = displayW;
+        q.pOutPhaseCount = &phases;
+        g_ffxQuery(nullptr, &q.header);
+        return phases;
+    }
+
+    void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_QueryJitterOffset(int32_t index, int32_t phaseCount, float* outX, float* outY)
+    {
+        if (!LoadAmdFidelityFXDll() || !g_ffxQuery)
+        {
+            if (outX) *outX = 0.0f;
+            if (outY) *outY = 0.0f;
+            return;
+        }
+        ffxQueryDescUpscaleGetJitterOffset q{};
+        q.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTEROFFSET;
+        q.index       = index;
+        q.phaseCount  = phaseCount;
+        q.pOutX       = outX;
+        q.pOutY       = outY;
+        g_ffxQuery(nullptr, &q.header);
+    }
+}

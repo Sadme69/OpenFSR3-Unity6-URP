@@ -1,0 +1,129 @@
+using System;
+using System.Runtime.InteropServices;
+
+namespace AMD.FidelityFX.FSR3
+{
+    public enum FfxUnityNativeStatus : int
+    {
+        Uninitialized       = 0,
+        ReadyUpscaleOnly    = 1, // DX12 + amd_fidelityfx_dx12.dll active (Editor has no SwapChain for FG)
+        ReadyUpscaleAndFG   = 2, // DX12 + Upscaler + Frame Generation SwapChain active (Standalone Build)
+        NotD3D12            = -1,
+        AmdDllMissing       = -2,
+        ContextCreateFailed = -3
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FfxUnityUpscaleParams
+    {
+        public IntPtr colorResource;
+        public IntPtr depthResource;
+        public IntPtr motionVectorsResource;
+        public IntPtr reactiveResource;
+        public IntPtr outputResource;
+        public uint renderWidth;
+        public uint renderHeight;
+        public uint displayWidth;
+        public uint displayHeight;
+        public float jitterX;
+        public float jitterY;
+        public float mvScaleX;
+        public float mvScaleY;
+        public float frameTimeDeltaMs;
+        public float cameraNear;
+        public float cameraFar;
+        public float cameraFovVerticalRad;
+        public float sharpness;
+        public int enableSharpening;
+        public int resetHistory;
+        public int reversedZ;
+        public int hdrInput;
+        public int drawDebugView;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FfxUnityFrameGenParams
+    {
+        public IntPtr depthResource;
+        public IntPtr motionVectorsResource;
+        public IntPtr hudlessResource;
+        public ulong frameId;
+        public uint renderWidth;
+        public uint renderHeight;
+        public uint displayWidth;
+        public uint displayHeight;
+        public float jitterX;
+        public float jitterY;
+        public float mvScaleX;
+        public float mvScaleY;
+        public float frameTimeDeltaMs;
+        public float cameraNear;
+        public float cameraFar;
+        public float cameraFovVerticalRad;
+        public float camPosX, camPosY, camPosZ;
+        public float camUpX, camUpY, camUpZ;
+        public float camRightX, camRightY, camRightZ;
+        public float camForwardX, camForwardY, camForwardZ;
+        public int enabled;
+        public int allowAsync;
+        public int reset;
+        public int reversedZ;
+        public int drawDebugTearLines;
+        public int drawDebugPacingLines;
+    }
+
+    /// <summary>
+    /// P/Invoke bindings to FfxFsr3UnityDX12.dll, which calls AMD's official signed
+    /// amd_fidelityfx_dx12.dll (FSR 3.1.3 Upscaling + Frame Generation) via IUnityGraphicsD3D12v8.
+    /// </summary>
+    public static class FfxFsr3Native
+    {
+        public const int EventUpscaleDispatch   = 1001;
+        public const int EventFgPrepareDispatch = 1002;
+        public const int EventFgConfigure       = 1003;
+        public const int EventShutdown          = 1004;
+
+        private const string NativeDll = "FfxFsr3UnityDX12";
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern IntPtr FfxUnity_GetRenderEventAndDataFunc();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_GetStatus();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_GetLastError();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern ulong FfxUnity_GetDispatchCount();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_IsNativeReady();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_IsFrameGenActive();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern float FfxUnity_QueryUpscaleRatio(uint qualityMode);
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_QueryJitterPhaseCount(uint renderW, uint displayW);
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern void FfxUnity_QueryJitterOffset(int index, int phaseCount, out float outX, out float outY);
+
+        public static bool TryIsNativeReady(out FfxUnityNativeStatus status)
+        {
+            try
+            {
+                status = (FfxUnityNativeStatus)FfxUnity_GetStatus();
+                return FfxUnity_IsNativeReady() != 0;
+            }
+            catch
+            {
+                status = FfxUnityNativeStatus.AmdDllMissing;
+                return false;
+            }
+        }
+    }
+}

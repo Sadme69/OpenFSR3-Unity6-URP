@@ -1,0 +1,66 @@
+// AMD FidelityFX FSR 3.1 — Robust Contrast Adaptive Sharpening (RCAS) (Unity 6 URP Compute Shader)
+// Exact RCAS algorithm from AMD FidelityFX SDK v1.1.4 (MIT License) — ffx_fsr1.h & ffx_fsr3upscaler_rcas.h
+
+#pragma kernel CSRCAS
+
+Texture2D<float4>   _InputColor;
+RWTexture2D<float4> _OutputColor;
+
+int2  _DisplaySize;
+float _Sharpness; // 0.0 = sharpest (0 stops), 2.0 = softest (2 stops) — matches AMD FsrRcasCon
+
+// AMD FSR_RCAS_LIMIT = (0.25 - (1.0 / 16.0))
+static const float FSR_RCAS_LIMIT = 0.1875;
+
+float CalcLuma(float3 c)
+{
+    return c.g + 0.5 * (c.r + c.b);
+}
+
+[numthreads(8, 8, 1)]
+void CSRCAS(uint3 id : SV_DispatchThreadID)
+{
+    int2 px = int2(id.xy);
+    if (px.x >= _DisplaySize.x || px.y >= _DisplaySize.y)
+        return;
+
+    // 5-tap cross neighborhood:
+    //     b
+    //   d e f
+    //     h
+    float3 b = max(_InputColor[clamp(px + int2( 0, -1), int2(0, 0), _DisplaySize - 1)].rgb, 0.0);
+    float3 d = max(_InputColor[clamp(px + int2(-1,  0), int2(0, 0), _DisplaySize - 1)].rgb, 0.0);
+    float3 e = max(_InputColor[px].rgb, 0.0);
+    float3 f = max(_InputColor[clamp(px + int2( 1,  0), int2(0, 0), _DisplaySize - 1)].rgb, 0.0);
+    float3 h = max(_InputColor[clamp(px + int2( 0,  1), int2(0, 0), _DisplaySize - 1)].rgb, 0.0);
+
+    float bL = CalcLuma(b);
+    float dL = CalcLuma(d);
+    float eL = CalcLuma(e);
+    float fL = CalcLuma(f);
+    float hL = CalcLuma(h);
+
+    // Noise detection (AMD FSR_RCAS_DENOISE)
+    float nz = 0.25 * (bL + dL + fL + hL) - eL;
+    float maxL = max(max(bL, dL), max(eL, max(fL, hL)));
+    float minL = min(min(bL, dL), min(eL, min(fL, hL)));
+    nz = saturate(abs(nz) / max(maxL - minL, 1e-5));
+    nz = -0.5 * nz + 1.0;
+
+    // Min and max of ring
+    float3 mn4 = min(min(b, d), min(f, h));
+    float3 mx4 = max(max(b, d), max(f, h));
+
+    // Limiters (per-channel, exact AMD RCAS equations)
+    float3 hitMin = mn4 / max(4.0 * mx4, 1e-5);
+    float3 hitMax = (1.0 - mx4) / min(4.0 * mn4 - 4.0, -1e-5);
+    float3 lobeRGB = max(-hitMin, hitMax);
+    float  lobe = max(-FSR_RCAS_LIMIT, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * exp2(-_Sharpness);
+
+    // Apply denoise factor
+    lobe *= nz;
+
+    // Resolve sharpened pixel
+    float3 outColor = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
+    _OutputColor[px] = float4(max(outColor, 0.0), 1.0);
+}

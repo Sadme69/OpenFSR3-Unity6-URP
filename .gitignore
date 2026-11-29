@@ -1,0 +1,20 @@
+# Build artifacts & debug symbols
+*.pdb
+*.lib
+*.exp
+*.obj
+*.log
+*.tmp
+
+# Local caches & IDE
+.vs/
+.vscode/
+.idea/
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+UserSettings/
+*.csproj
+*.sln

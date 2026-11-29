@@ -1,0 +1,175 @@
+// AMD FidelityFX FSR 3.1 — Temporal Upsampling & Accumulation Pass (Unity 6 URP Compute Shader)
+// Based on AMD FidelityFX SDK v1.1.4 (MIT License) — ffx_fsr3upscaler_accumulate.h & ffx_fsr3upscaler_upsample.h
+// Implements Lanczos2 jitter-aware upsampling, YCoCg variance clipping, disocclusion handling, and HDR tonemap blending.
+
+#pragma kernel CSTemporalAccumulate
+
+Texture2D<float4> _InputColor;
+Texture2D<float2> _DilatedMotionVectors;
+Texture2D<float>  _DilatedDepth;
+Texture2D<float>  _ReactiveMask;
+Texture2D<float4> _HistoryColor;
+Texture2D<float>  _HistoryDepth;
+
+RWTexture2D<float4> _OutputColor;
+RWTexture2D<float>  _OutputDepth;
+
+SamplerState sampler_LinearClamp;
+
+int2   _RenderSize;
+int2   _DisplaySize;
+float2 _JitterOffset;       // Subpixel jitter in render-res pixels [-0.5, 0.5]
+float  _ResetHistory;       // 1.0 on camera cut / first frame, 0.0 otherwise
+float  _MaxAccumulation;    // Default ~0.92 (higher = sharper temporal stability)
+int    _DebugView;          // 0=Off, 1=MotionVectors, 2=ReactiveMask, 3=Depth
+
+static const float PI = 3.14159265359;
+
+float3 RGBToYCoCg(float3 rgb)
+{
+    float y  =  0.25 * rgb.r + 0.5 * rgb.g + 0.25 * rgb.b;
+    float co =  0.5  * rgb.r               - 0.5  * rgb.b;
+    float cg = -0.25 * rgb.r + 0.5 * rgb.g - 0.25 * rgb.b;
+    return float3(y, co, cg);
+}
+
+float3 YCoCgToRGB(float3 ycocg)
+{
+    float tmp = ycocg.x - ycocg.z;
+    float r = tmp + ycocg.y;
+    float g = ycocg.x + ycocg.z;
+    float b = tmp - ycocg.y;
+    return max(float3(r, g, b), 0.0);
+}
+
+// Reinhard reversible HDR tonemapping (prevents specular firefly ringing during temporal blend)
+float3 TonemapHDR(float3 c)
+{
+    float maxC = max(c.r, max(c.g, c.b));
+    return c / (1.0 + max(maxC, 0.0));
+}
+
+float3 InverseTonemapHDR(float3 c)
+{
+    float maxC = min(max(c.r, max(c.g, c.b)), 0.999);
+    return c / (1.0 - maxC);
+}
+
+// AMD FSR 3 Lanczos2 approximation
+float Lanczos2(float x)
+{
+    x = abs(x);
+    if (x < 1e-4) return 1.0;
+    if (x >= 2.0) return 0.0;
+    float px = PI * x;
+    return (sin(px) / px) * (sin(px * 0.5) / (px * 0.5));
+}
+
+float3 ClipAABB(float3 aabbMin, float3 aabbMax, float3 history)
+{
+    float3 center = 0.5 * (aabbMax + aabbMin);
+    float3 extents = 0.5 * (aabbMax - aabbMin) + 1e-5;
+    float3 offset = history - center;
+    float3 ts = abs(offset / extents);
+    float maxT = max(ts.x, max(ts.y, ts.z));
+    if (maxT > 1.0)
+        return center + offset / maxT;
+    return history;
+}
+
+[numthreads(8, 8, 1)]
+void CSTemporalAccumulate(uint3 id : SV_DispatchThreadID)
+{
+    int2 hrPx = int2(id.xy);
+    if (hrPx.x >= _DisplaySize.x || hrPx.y >= _DisplaySize.y)
+        return;
+
+    float2 hrUv = (float2(hrPx) + 0.5) / float2(_DisplaySize);
+    float2 lrPosF = hrUv * float2(_RenderSize) - 0.5 - _JitterOffset;
+    int2   lrBase = int2(floor(lrPosF + 0.5));
+
+    // Optional debug visualizations
+    if (_DebugView == 1)
+    {
+        float2 mv = _DilatedMotionVectors.SampleLevel(sampler_LinearClamp, hrUv, 0);
+        _OutputColor[hrPx] = float4(abs(mv) * 40.0, 0.0, 1.0);
+        return;
+    }
+    if (_DebugView == 2)
+    {
+        float r = _ReactiveMask.SampleLevel(sampler_LinearClamp, hrUv, 0);
+        _OutputColor[hrPx] = float4(r, r * 0.25, 0.0, 1.0);
+        return;
+    }
+    if (_DebugView == 3)
+    {
+        float d = _DilatedDepth.SampleLevel(sampler_LinearClamp, hrUv, 0);
+        _OutputColor[hrPx] = float4(d, d, d, 1.0);
+        return;
+    }
+
+    // 1. Lanczos2 spatial upsampling + 3x3 YCoCg neighborhood moments
+    float3 upsampled = 0.0;
+    float  weightSum = 0.0;
+    float3 m1 = 0.0;
+    float3 m2 = 0.0;
+
+    [unroll]
+    for (int y = -1; y <= 1; y++)
+    {
+        [unroll]
+        for (int x = -1; x <= 1; x++)
+        {
+            int2 sp = clamp(lrBase + int2(x, y), int2(0, 0), _RenderSize - 1);
+            float3 c = TonemapHDR(_InputColor[sp].rgb);
+            float3 ycc = RGBToYCoCg(c);
+            m1 += ycc;
+            m2 += ycc * ycc;
+
+            float2 d = float2(lrBase + int2(x, y)) - lrPosF;
+            float w = Lanczos2(d.x) * Lanczos2(d.y);
+            upsampled += c * w;
+            weightSum += w;
+        }
+    }
+
+    float3 currentColor = (weightSum > 1e-4) ? max(upsampled / weightSum, 0.0) : TonemapHDR(_InputColor[clamp(lrBase, int2(0, 0), _RenderSize - 1)].rgb);
+    float3 mean = m1 / 9.0;
+    float3 variance = max(m2 / 9.0 - mean * mean, 0.0);
+    float3 stdDev = sqrt(variance);
+
+    // 2. Reproject previous high-resolution history using URP dilated motion vectors
+    float2 mv = _DilatedMotionVectors.SampleLevel(sampler_LinearClamp, hrUv, 0);
+    float2 prevUv = hrUv - mv;
+    float  currDepth = _DilatedDepth.SampleLevel(sampler_LinearClamp, hrUv, 0);
+    float  reactive  = _ReactiveMask.SampleLevel(sampler_LinearClamp, hrUv, 0);
+
+    bool outOfBounds = (prevUv.x < 0.0 || prevUv.x > 1.0 || prevUv.y < 0.0 || prevUv.y > 1.0);
+
+    float3 finalColor = currentColor;
+    if (_ResetHistory < 0.5 && !outOfBounds)
+    {
+        float3 historyRgb = TonemapHDR(_HistoryColor.SampleLevel(sampler_LinearClamp, prevUv, 0).rgb);
+        float  prevDepth  = _HistoryDepth.SampleLevel(sampler_LinearClamp, prevUv, 0);
+
+        // Disocclusion check via depth discontinuity
+        float depthDiff = abs(currDepth - prevDepth);
+        float disocclusion = saturate(depthDiff * 60.0);
+
+        // Variance-guided YCoCg neighborhood clamp (tighter on fast motion / reactive regions)
+        float gamma = lerp(1.25, 0.75, saturate(reactive + disocclusion));
+        float3 aabbMin = mean - gamma * stdDev;
+        float3 aabbMax = mean + gamma * stdDev;
+        float3 clampedHistory = YCoCgToRGB(ClipAABB(aabbMin, aabbMax, RGBToYCoCg(historyRgb)));
+
+        // Temporal blend weight (reduced on disocclusion, reactive pixels, and high motion)
+        float mvMag = length(mv * float2(_DisplaySize));
+        float motionDecay = saturate(mvMag * 0.015);
+        float historyWeight = _MaxAccumulation * (1.0 - disocclusion * 0.85) * (1.0 - reactive * 0.7) * (1.0 - motionDecay * 0.35);
+
+        finalColor = lerp(currentColor, clampedHistory, saturate(historyWeight));
+    }
+
+    _OutputColor[hrPx] = float4(InverseTonemapHDR(finalColor), 1.0);
+    _OutputDepth[hrPx] = currDepth;
+}

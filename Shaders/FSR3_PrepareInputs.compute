@@ -1,0 +1,66 @@
+// AMD FidelityFX FSR 3.1 — Prepare Inputs Pass (Unity 6 URP Compute Shader)
+// Based on AMD FidelityFX SDK v1.1.4 (MIT License) — ffx_fsr3upscaler_prepare_inputs.h
+// Performs 3x3 nearest-depth motion vector dilation and reactive/luma extraction.
+
+#pragma kernel CSPrepareInputs
+
+Texture2D<float4> _InputColor;
+Texture2D<float>  _InputDepth;
+Texture2D<float2> _InputMotionVectors;
+
+RWTexture2D<float2> _DilatedMotionVectors;
+RWTexture2D<float>  _DilatedDepth;
+RWTexture2D<float>  _ReactiveMask;
+
+int2   _RenderSize;
+float  _ReactiveScale;
+int    _ReversedZ;
+
+float CalcLuma(float3 c)
+{
+    return dot(max(c, 0.0), float3(0.2126, 0.7152, 0.0722));
+}
+
+[numthreads(8, 8, 1)]
+void CSPrepareInputs(uint3 id : SV_DispatchThreadID)
+{
+    int2 px = int2(id.xy);
+    if (px.x >= _RenderSize.x || px.y >= _RenderSize.y)
+        return;
+
+    // 3x3 closest-depth dilation (matches AMD FSR 3 PrepareInputs)
+    int2 bestOffset = int2(0, 0);
+    float bestDepth = _InputDepth[px];
+
+    float centerLuma = CalcLuma(_InputColor[px].rgb);
+    float maxLumaDiff = 0.0;
+
+    [unroll]
+    for (int y = -1; y <= 1; y++)
+    {
+        [unroll]
+        for (int x = -1; x <= 1; x++)
+        {
+            int2 sp = clamp(px + int2(x, y), int2(0, 0), _RenderSize - 1);
+            float d = _InputDepth[sp];
+            bool closer = (_ReversedZ != 0) ? (d > bestDepth) : (d < bestDepth);
+            if (closer)
+            {
+                bestDepth = d;
+                bestOffset = int2(x, y);
+            }
+            float l = CalcLuma(_InputColor[sp].rgb);
+            maxLumaDiff = max(maxLumaDiff, abs(l - centerLuma));
+        }
+    }
+
+    int2 nearestPx = clamp(px + bestOffset, int2(0, 0), _RenderSize - 1);
+    float2 dilatedMv = _InputMotionVectors[nearestPx];
+
+    // Automatic reactive heuristic for high-contrast specular/alpha/particle edges
+    float reactive = saturate(maxLumaDiff * _ReactiveScale * 0.5);
+
+    _DilatedMotionVectors[px] = dilatedMv;
+    _DilatedDepth[px]         = bestDepth;
+    _ReactiveMask[px]         = reactive;
+}

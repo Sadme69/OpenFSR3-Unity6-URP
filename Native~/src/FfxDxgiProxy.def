@@ -1,0 +1,9 @@
+LIBRARY dxgi
+EXPORTS
+    CreateDXGIFactory
+    CreateDXGIFactory1
+    CreateDXGIFactory2
+    DXGIDeclareAdapterRemovalSupport
+    DXGIGetDebugInterface1
+    FfxProxy_GetSwapChain
+    FfxProxy_IsActive
