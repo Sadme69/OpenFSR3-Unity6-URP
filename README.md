@@ -85,3 +85,6 @@ To rebuild using [Zig](https://ziglang.org/):
 ## License & Credits
 - Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 - Third-party notices and AMD FidelityFX™ SDK MIT license — see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`ThirdParty/FidelityFX-SDK/LICENSE_AMD.txt`](ThirdParty/FidelityFX-SDK/LICENSE_AMD.txt).
+
+## Development Transparency (AI Assistance)
+This integration (Unity 6 URP RenderGraph C# runtime/editor scripts, HLSL compute fallback, and C++ DX12/DXGI native bridge) was developed with AI assistance and tested/verified on **Unity `6000.3.18f1`** (**URP `17.3.0`**) with AMD's official signed FidelityFX™ SDK v1.1.4 (`amd_fidelityfx_dx12.dll`). All source code is open for inspection, review, and community contributions.
