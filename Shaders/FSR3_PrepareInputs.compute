@@ -5,6 +5,7 @@
 #pragma kernel CSPrepareInputs
 
 Texture2D<float4> _InputColor;
+Texture2D<float4> _InputOpaqueColor;
 Texture2D<float>  _InputDepth;
 Texture2D<float2> _InputMotionVectors;
 
@@ -14,6 +15,9 @@ RWTexture2D<float>  _ReactiveMask;
 
 int2   _RenderSize;
 float  _ReactiveScale;
+float  _ReactiveCutoff;
+float  _ReactiveBinaryValue;
+int    _UseAutoReactive;
 int    _ReversedZ;
 
 float CalcLuma(float3 c)
@@ -59,6 +63,20 @@ void CSPrepareInputs(uint3 id : SV_DispatchThreadID)
 
     // Automatic reactive heuristic for high-contrast specular/alpha/particle edges
     float reactive = saturate(maxLumaDiff * _ReactiveScale * 0.5);
+
+    // Optional Auto Reactive Mask (opaque vs pre-upscale diff — eliminates ghosting on particles/water/glass on DX11/Vulkan/Metal)
+    if (_UseAutoReactive != 0)
+    {
+        float3 cPre = max(_InputColor[px].rgb, 0.0);
+        float3 cOpq = max(_InputOpaqueColor[px].rgb, 0.0);
+        cPre /= (1.0 + max(cPre.r, max(cPre.g, cPre.b)));
+        cOpq /= (1.0 + max(cOpq.r, max(cOpq.g, cOpq.b)));
+        float3 diff = abs(cPre - cOpq);
+        float autoReact = saturate(max(diff.r, max(diff.g, diff.b)) * _ReactiveScale);
+        if (autoReact > _ReactiveCutoff)
+            autoReact = _ReactiveBinaryValue;
+        reactive = max(reactive, autoReact);
+    }
 
     _DilatedMotionVectors[px] = dilatedMv;
     _DilatedDepth[px]         = bestDepth;

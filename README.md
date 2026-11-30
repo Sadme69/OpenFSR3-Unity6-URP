@@ -81,6 +81,24 @@ AMD FidelityFX FSR 3.1.3 DX12 runs on **all GPU vendors** supporting Direct3D 12
 
 ---
 
+## Direct3D 11 (and Vulkan / Metal) Support & Features
+
+When Unity runs on **Direct3D 11** (or Vulkan / Metal, or a legacy DX12 GPU without Shader Model 6.2), OpenFSR3 automatically switches to its built-in **HLSL Compute Shader pipeline** with zero configuration required.
+
+| Feature | Direct3D 12 (Native AMD SDK) | Direct3D 11 / Vulkan / Metal (Compute Pipeline) |
+|---|---|---|
+| **Temporal Super Resolution Upscaling** | Official AMD `amd_fidelityfx_dx12.dll` (FSR 3.1.3) | Built-in SM 5.0 Compute Shader (Lanczos2 + YCoCg clipping) |
+| **All Quality Presets & Custom Scale (1.0×–3.0×)** | Supported | Supported |
+| **Halton Sub-Pixel Camera Jitter** | Supported | Supported |
+| **3×3 Nearest-Depth Motion Vector Dilation** | Supported | Supported |
+| **Auto Reactive Mask (Particles / Water / Glass)** | Official AMD `GenerateReactiveMask` pass | Built-in opaque vs. pre-upscale diff in `FSR3_PrepareInputs.compute` |
+| **AMD RCAS Contrast Adaptive Sharpening** | Supported | Supported |
+| **Runtime C# API (`FSR3.*`)** | Supported | Supported |
+| **Anti-Cheat Safe (EAC / BattlEye)** | 100% safe for Upscaling *(see FG notice above)* | 100% safe (pure URP Compute Shaders, zero native hooks) |
+| **AMD FSR 3.1.3 Frame Generation** | Supported (Standalone Windows DX12) | Not supported *(AMD SDK requires DX12 `ID3D12CommandQueue`)* |
+
+---
+
 ## Runtime C# API (In-Game Settings Menu)
 ```csharp
 using AMD.FidelityFX.FSR3;

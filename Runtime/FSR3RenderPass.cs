@@ -94,6 +94,7 @@ namespace AMD.FidelityFX.FSR3
             public ComputeShader shader;
             public int kernel;
             public TextureHandle inputColor;
+            public TextureHandle inputOpaqueColor;
             public TextureHandle inputDepth;
             public TextureHandle inputMotion;
             public TextureHandle dilatedMotion;
@@ -101,6 +102,9 @@ namespace AMD.FidelityFX.FSR3
             public TextureHandle reactiveMask;
             public Vector2Int renderSize;
             public float reactiveScale;
+            public float reactiveCutoff;
+            public float reactiveBinaryValue;
+            public int useAutoReactive;
             public int reversedZ;
         }
 
@@ -161,6 +165,7 @@ namespace AMD.FidelityFX.FSR3
 
         // Shader property IDs
         private static readonly int s_InputColorId          = Shader.PropertyToID("_InputColor");
+        private static readonly int s_InputOpaqueColorId    = Shader.PropertyToID("_InputOpaqueColor");
         private static readonly int s_InputDepthId          = Shader.PropertyToID("_InputDepth");
         private static readonly int s_InputMotionVectorsId  = Shader.PropertyToID("_InputMotionVectors");
         private static readonly int s_DilatedMotionId       = Shader.PropertyToID("_DilatedMotionVectors");
@@ -173,6 +178,9 @@ namespace AMD.FidelityFX.FSR3
         private static readonly int s_RenderSizeId          = Shader.PropertyToID("_RenderSize");
         private static readonly int s_DisplaySizeId         = Shader.PropertyToID("_DisplaySize");
         private static readonly int s_ReactiveScaleId       = Shader.PropertyToID("_ReactiveScale");
+        private static readonly int s_ReactiveCutoffId      = Shader.PropertyToID("_ReactiveCutoff");
+        private static readonly int s_ReactiveBinaryValueId = Shader.PropertyToID("_ReactiveBinaryValue");
+        private static readonly int s_UseAutoReactiveId     = Shader.PropertyToID("_UseAutoReactive");
         private static readonly int s_ReversedZId           = Shader.PropertyToID("_ReversedZ");
         private static readonly int s_JitterOffsetId        = Shader.PropertyToID("_JitterOffset");
         private static readonly int s_ResetHistoryId        = Shader.PropertyToID("_ResetHistory");
@@ -550,9 +558,11 @@ namespace AMD.FidelityFX.FSR3
             // -----------------------------------------------------------------
             using (var builder = renderGraph.AddComputePass<PreparePassData>("FSR3 Prepare Inputs", out var passData))
             {
+                bool useFallbackAutoReactive = m_Settings.enableAutoReactiveMask && resourceData.cameraOpaqueTexture.IsValid();
                 passData.shader = m_PrepareShader;
                 passData.kernel = m_PrepareKernel;
                 passData.inputColor = resourceData.activeColorTexture;
+                passData.inputOpaqueColor = useFallbackAutoReactive ? resourceData.cameraOpaqueTexture : resourceData.activeColorTexture;
                 passData.inputDepth = resourceData.cameraDepthTexture;
                 passData.inputMotion = resourceData.motionVectorColor;
                 passData.dilatedMotion = dilatedMotion;
@@ -560,9 +570,14 @@ namespace AMD.FidelityFX.FSR3
                 passData.reactiveMask = reactiveMask;
                 passData.renderSize = new Vector2Int(renderW, renderH);
                 passData.reactiveScale = m_Settings.reactiveScale;
+                passData.reactiveCutoff = m_Settings.reactiveCutoffThreshold;
+                passData.reactiveBinaryValue = m_Settings.reactiveBinaryValue;
+                passData.useAutoReactive = useFallbackAutoReactive ? 1 : 0;
                 passData.reversedZ = SystemInfo.usesReversedZBuffer ? 1 : 0;
 
                 builder.UseTexture(passData.inputColor, AccessFlags.Read);
+                if (useFallbackAutoReactive)
+                    builder.UseTexture(passData.inputOpaqueColor, AccessFlags.Read);
                 builder.UseTexture(passData.inputDepth, AccessFlags.Read);
                 builder.UseTexture(passData.inputMotion, AccessFlags.Read);
                 builder.UseTexture(passData.dilatedMotion, AccessFlags.Write);
@@ -574,9 +589,13 @@ namespace AMD.FidelityFX.FSR3
                     var cmd = ctx.cmd;
                     cmd.SetComputeIntParams(data.shader, s_RenderSizeId, data.renderSize.x, data.renderSize.y);
                     cmd.SetComputeFloatParam(data.shader, s_ReactiveScaleId, data.reactiveScale);
+                    cmd.SetComputeFloatParam(data.shader, s_ReactiveCutoffId, data.reactiveCutoff);
+                    cmd.SetComputeFloatParam(data.shader, s_ReactiveBinaryValueId, data.reactiveBinaryValue);
+                    cmd.SetComputeIntParam(data.shader, s_UseAutoReactiveId, data.useAutoReactive);
                     cmd.SetComputeIntParam(data.shader, s_ReversedZId, data.reversedZ);
 
                     cmd.SetComputeTextureParam(data.shader, data.kernel, s_InputColorId, data.inputColor);
+                    cmd.SetComputeTextureParam(data.shader, data.kernel, s_InputOpaqueColorId, data.inputOpaqueColor);
                     cmd.SetComputeTextureParam(data.shader, data.kernel, s_InputDepthId, data.inputDepth);
                     cmd.SetComputeTextureParam(data.shader, data.kernel, s_InputMotionVectorsId, data.inputMotion);
                     cmd.SetComputeTextureParam(data.shader, data.kernel, s_DilatedMotionId, data.dilatedMotion);
