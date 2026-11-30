@@ -293,6 +293,12 @@ namespace AMD.FidelityFX.FSR3
                 ? srcDesc.colorFormat
                 : GraphicsFormat.R16G16B16A16_SFloat;
 
+            // D3D12 forbids UAV (enableRandomWrite = true) on _SRGB formats (e.g., when URP HDR is disabled).
+            // Use linear R8G8B8A8_UNorm for the UAV output target to prevent crashes across AMD/NVIDIA/Intel.
+            GraphicsFormat uavColorFormat = GraphicsFormatUtility.IsSRGBFormat(colorFormat)
+                ? GraphicsFormat.R8G8B8A8_UNorm
+                : colorFormat;
+
             // Read jitter & reset state from FSR3CameraJitter if attached
             Vector2 jitterOffset = Vector2.zero;
             bool resetHistory = false;
@@ -305,14 +311,16 @@ namespace AMD.FidelityFX.FSR3
 
             // =================================================================
             // OFFICIAL AMD NATIVE DX12 PATH (amd_fidelityfx_dx12.dll: FSR 3.1.3 + FG)
+            // Requires non-MSAA color target (AMD FSR 3.1.3 DX12 does not accept MSAA inputs)
             // =================================================================
             if (m_Settings.useOfficialAmdNativeDX12 &&
+                srcDesc.msaaSamples == MSAASamples.None &&
                 SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 &&
                 FfxFsr3Native.TryIsNativeReady(out _))
             {
                 TextureDesc nativeOutDesc = new TextureDesc(displayW, displayH)
                 {
-                    colorFormat = colorFormat,
+                    colorFormat = uavColorFormat,
                     enableRandomWrite = true,
                     name = "_FSR3_NativeOutputColor"
                 };
@@ -488,7 +496,7 @@ namespace AMD.FidelityFX.FSR3
                 m_CameraHistories[camId] = history;
             }
             history.lastUsedFrame = nowFrame;
-            history.EnsureAllocated(displayW, displayH, colorFormat);
+            history.EnsureAllocated(displayW, displayH, uavColorFormat);
             if (!history.initialized)
                 resetHistory = true;
 
@@ -519,7 +527,7 @@ namespace AMD.FidelityFX.FSR3
 
             TextureDesc upscaledColorDesc = new TextureDesc(displayW, displayH)
             {
-                colorFormat = colorFormat,
+                colorFormat = uavColorFormat,
                 enableRandomWrite = true,
                 name = "_FSR3_UpscaledColor"
             };
@@ -670,7 +678,7 @@ namespace AMD.FidelityFX.FSR3
             {
                 TextureDesc rcasDesc = new TextureDesc(displayW, displayH)
                 {
-                    colorFormat = colorFormat,
+                    colorFormat = uavColorFormat,
                     enableRandomWrite = true,
                     name = "_FSR3_RCASColor"
                 };

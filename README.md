@@ -53,10 +53,31 @@ An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD Fidel
 ## Enabling Frame Generation (Standalone Windows DX12 Builds)
 - On `FSR3RendererFeature`, check **Enable Frame Generation**.
 - Ensure **Tools → AMD FidelityFX FSR 3 → Auto-Deploy FrameGen Proxy on Build** is checked (enabled by default).
-- Build a **Windows x64 DX12 Standalone** `.exe`. The Build Post-Processor automatically places `dxgi.dll` and `amd_fidelityfx_dx12.dll` next to your `.exe`.
-- *(Optional)* Set environment variable `FFX_FG_DEBUG_LOG=1` before launching your `.exe` to write diagnostic Frame Generation logs to `ffx_fg_proxy.log`.
+- Build a **Windows x64 DX12 Standalone** `.exe`. The Build Post-Processor automatically places `dxgi.dll` and `amd_fidelityfx_dx12.dll` next to your `.exe` **only when Frame Generation is enabled** on an active `FSR3RendererFeature`.
+- *(Optional)* Set environment variable `FFX_FG_DEBUG_LOG=1` before launching your `.exe` to write diagnostic Frame Generation logs to `%TEMP%\ffx_fg_proxy.log`.
 
 > **Note:** Frame Generation stays safely inactive inside the Unity Editor (Unity returns `nullptr` for `GetSwapChain()` in Editor) and activates automatically in Windows DX12 Standalone builds.
+
+> **Multiplayer & Anti-Cheat Notice (EAC / BattlEye / Vanguard):**
+> - **FSR 3.1.3 Upscaling is 100% anti-cheat safe** — it uses only Unity's official `IUnityGraphicsD3D12` native plugin API and AMD's digitally signed `amd_fidelityfx_dx12.dll` (no `dxgi.dll` is deployed when Frame Generation is disabled).
+> - **Frame Generation** uses a local boot-time `dxgi.dll` SwapChain proxy because Unity does not expose a public swapchain factory hook. Kernel anti-cheats will flag or block an unsigned local `dxgi.dll`. For multiplayer titles with anti-cheat, either leave **Enable Frame Generation** unchecked (Upscaling-only), or Authenticode-sign and allowlist `dxgi.dll` with your anti-cheat vendor.
+
+---
+
+## Cross-Vendor GPU Compatibility (AMD, NVIDIA, Intel)
+
+AMD FidelityFX FSR 3.1.3 DX12 runs on **all GPU vendors** supporting Direct3D 12 with **Shader Model 6.2 + Wave Operations**. Older GPUs automatically fall back to the built-in Compute Shader upscaler on Frame 0 with zero crashes.
+
+| Vendor | GPU Series | FSR 3.1.3 Native DX12 Upscaling | FSR 3.1.3 Frame Generation | Notes |
+|---|---|---|---|---|
+| **AMD** | RX 5000 / 6000 / 7000 / 9000 (RDNA 1–4) & Ryzen RDNA iGPUs | Full Support (FP16) | Full Support | Async FG optional for extra throughput |
+| **AMD** | RX 400 / 500 / Vega (GCN 4–5) | Full Support (FP32/FP16) | Supported (Sync) | Keep `allowAsyncFrameGen = false` (default) |
+| **NVIDIA** | RTX 20 / 30 / 40 / 50 (Turing–Blackwell) | Full Support (FP16) | Full Support | Works natively on all RTX GPUs |
+| **NVIDIA** | GTX 900 / 10-Series (Maxwell / Pascal) | Full Support (FP32) | GTX 10+ (Sync) | Keep `allowAsyncFrameGen = false` (default) |
+| **NVIDIA** | GTX 700 (Kepler, SM 6.0) | Auto Compute Fallback | Not Supported | Detected at init (`UnsupportedGpu`) |
+| **Intel** | Arc A / B-Series & Core Ultra | Full Support (FP16) | Full Support | Works natively on Arc DX12 drivers |
+| **Intel** | Iris Xe / UHD (Gen 11–12) | Full Support | Supported (Sync) | Keep `allowAsyncFrameGen = false` (default) |
+| **Intel** | Legacy HD 4000–630 | Auto Compute Fallback | Not Supported | Detected at init (`UnsupportedGpu`) |
 
 ---
 

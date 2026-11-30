@@ -10,7 +10,8 @@ namespace AMD.FidelityFX.FSR3
         ReadyUpscaleAndFG   = 2, // DX12 + Upscaler + Frame Generation SwapChain active (Standalone Build)
         NotD3D12            = -1,
         AmdDllMissing       = -2,
-        ContextCreateFailed = -3
+        ContextCreateFailed = -3,
+        UnsupportedGpu      = -4 // GPU lacks D3D12 SM 6.2 / WaveOps (auto-falls back to Compute Shader)
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -53,8 +53,14 @@ namespace
         OutputDebugStringA(msg);
         if (GetEnvironmentVariableA("FFX_FG_DEBUG_LOG", nullptr, 0) > 0)
         {
-            FILE* f = fopen("ffx_fg_proxy.log", "a");
-            if (f) { fprintf(f, "%s\n", msg); fclose(f); }
+            wchar_t tempDir[MAX_PATH] = {};
+            DWORD len = GetTempPathW(MAX_PATH, tempDir);
+            if (len > 0 && len < MAX_PATH - 24)
+            {
+                wcscat_s(tempDir, L"ffx_fg_proxy.log");
+                FILE* f = _wfopen(tempDir, L"a");
+                if (f) { fprintf(f, "%s\n", msg); fclose(f); }
+            }
         }
     }
 
@@ -63,9 +69,11 @@ namespace
         std::lock_guard<std::mutex> lock(g_ProxyMutex);
         if (g_RealDxgi) return true;
         wchar_t sysPath[MAX_PATH] = {};
-        GetSystemDirectoryW(sysPath, MAX_PATH);
+        UINT sysLen = GetSystemDirectoryW(sysPath, MAX_PATH);
+        if (sysLen == 0 || sysLen >= MAX_PATH - 12) return false;
         wcscat_s(sysPath, L"\\dxgi.dll");
-        g_RealDxgi = LoadLibraryW(sysPath);
+        // Strictly load system dxgi.dll from System32 (prevents DLL search-order hijacking)
+        g_RealDxgi = LoadLibraryExW(sysPath, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!g_RealDxgi) return false;
 
         g_RealCreateDXGIFactory  = reinterpret_cast<PfnCreateDXGIFactory>(GetProcAddress(g_RealDxgi, "CreateDXGIFactory"));
@@ -80,24 +88,67 @@ namespace
     {
         std::lock_guard<std::mutex> lock(g_ProxyMutex);
         if (g_AmdDll && g_ffxCreateContext) return true;
-        g_AmdDll = LoadLibraryW(L"amd_fidelityfx_dx12.dll");
+
+        // Resolve absolute path relative to the game executable directory (never CWD or PATH — prevents CWE-427 DLL hijacking)
+        wchar_t exeDir[MAX_PATH] = {};
+        DWORD exeLen = GetModuleFileNameW(nullptr, exeDir, MAX_PATH);
+        if (exeLen == 0 || exeLen >= MAX_PATH) return false;
+        wchar_t* slash = wcsrchr(exeDir, L'\\');
+        if (!slash) return false;
+        *(slash + 1) = L'\0';
+
+        wchar_t amdPath[MAX_PATH] = {};
+        if (swprintf_s(amdPath, L"%samd_fidelityfx_dx12.dll", exeDir) > 0)
+        {
+            g_AmdDll = LoadLibraryExW(amdPath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+        }
+
         if (!g_AmdDll)
         {
-            // Also try Unity's Plugins\x86_64 subfolder
-            WIN32_FIND_DATAW fd{};
-            HANDLE h = FindFirstFileW(L"*_Data", &fd);
-            if (h != INVALID_HANDLE_VALUE)
+            // Also try <ExeDir>\*_Data\Plugins\x86_64\amd_fidelityfx_dx12.dll
+            wchar_t pattern[MAX_PATH] = {};
+            if (swprintf_s(pattern, L"%s*_Data", exeDir) > 0)
             {
-                wchar_t sub[MAX_PATH] = {};
-                swprintf_s(sub, L"%s\\Plugins\\x86_64\\amd_fidelityfx_dx12.dll", fd.cFileName);
-                g_AmdDll = LoadLibraryW(sub);
-                FindClose(h);
+                WIN32_FIND_DATAW fd{};
+                HANDLE h = FindFirstFileW(pattern, &fd);
+                if (h != INVALID_HANDLE_VALUE)
+                {
+                    if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+                    {
+                        wchar_t sub[MAX_PATH] = {};
+                        if (swprintf_s(sub, L"%s%s\\Plugins\\x86_64\\amd_fidelityfx_dx12.dll", exeDir, fd.cFileName) > 0)
+                        {
+                            g_AmdDll = LoadLibraryExW(sub, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                        }
+                    }
+                    FindClose(h);
+                }
             }
         }
         if (!g_AmdDll) return false;
         g_ffxCreateContext  = reinterpret_cast<PfnFfxCreateContext>(GetProcAddress(g_AmdDll, "ffxCreateContext"));
         g_ffxDestroyContext = reinterpret_cast<PfnFfxDestroyContext>(GetProcAddress(g_AmdDll, "ffxDestroyContext"));
         return g_ffxCreateContext != nullptr;
+    }
+
+    // Verify GPU supports D3D12 Shader Model 6.2 + WaveOps (required by AMD FSR 3.1.3 Frame Generation)
+    bool IsQueueGpuSupported(ID3D12CommandQueue* queue)
+    {
+        if (!queue) return false;
+        ID3D12Device* dev = nullptr;
+        if (FAILED(queue->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void**>(&dev))) || !dev)
+            return false;
+
+        D3D12_FEATURE_DATA_SHADER_MODEL sm{ D3D_SHADER_MODEL_6_2 };
+        bool hasSm62 = SUCCEEDED(dev->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &sm, sizeof(sm))) &&
+                       sm.HighestShaderModel >= D3D_SHADER_MODEL_6_2;
+
+        D3D12_FEATURE_DATA_D3D12_OPTIONS1 opts1{};
+        bool hasWaveOps = SUCCEEDED(dev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &opts1, sizeof(opts1))) &&
+                          opts1.WaveOps == TRUE;
+
+        dev->Release();
+        return hasSm62 && hasWaveOps;
     }
 
     // Minimal COM wrapper around IDXGIFactory7 that intercepts CreateSwapChainForHwnd
@@ -176,13 +227,15 @@ namespace
             IDXGISwapChain1** ppSwapChain) override
         {
             ID3D12CommandQueue* queue = nullptr;
-            // Only wrap primary game DX12 swapchains (skip tiny helper/video swapchains)
-            bool isGameSwapChain = pDesc && pDesc->BufferCount >= 2 &&
+            // Only wrap primary flip-model DX12 game swapchains on SM 6.2+ GPUs (skip helper/video swapchains & legacy GPUs)
+            bool isFlipModel = pDesc && (pDesc->SwapEffect == DXGI_SWAP_EFFECT_FLIP_DISCARD ||
+                                         pDesc->SwapEffect == DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL);
+            bool isGameSwapChain = isFlipModel && pDesc->BufferCount >= 2 &&
                                    (pDesc->Width == 0 || pDesc->Width >= 128) &&
                                    (pDesc->Height == 0 || pDesc->Height >= 128);
             if (pDevice && isGameSwapChain && ppSwapChain && !g_FgSwapChain &&
                 SUCCEEDED(pDevice->QueryInterface(__uuidof(ID3D12CommandQueue), reinterpret_cast<void**>(&queue))) &&
-                queue && EnsureAmdDll())
+                queue && IsQueueGpuSupported(queue) && EnsureAmdDll())
             {
                 DXGI_SWAP_CHAIN_DESC1 descCopy = *pDesc;
                 DXGI_SWAP_CHAIN_FULLSCREEN_DESC fsCopy{};

@@ -39,6 +39,27 @@ namespace AMD.FidelityFX.FSR3.Editor
             return true;
         }
 
+        private static bool IsFrameGenerationEnabledInProject()
+        {
+            string[] rendererGuids = AssetDatabase.FindAssets("t:ScriptableRendererData");
+            foreach (string guid in rendererGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(path);
+                foreach (UnityEngine.Object obj in subAssets)
+                {
+                    if (obj is FSR3RendererFeature feat &&
+                        feat.isActive &&
+                        feat.settings != null &&
+                        feat.settings.enableFrameGeneration)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         public void OnPostprocessBuild(BuildReport report)
         {
             if (!AutoDeployEnabled)
@@ -46,6 +67,14 @@ namespace AMD.FidelityFX.FSR3.Editor
 
             if (report.summary.platform != BuildTarget.StandaloneWindows64)
                 return;
+
+            // Anti-Cheat safety: never deploy boot-time dxgi.dll unless a URP Renderer Feature
+            // in this project actually has Enable Frame Generation checked.
+            if (!IsFrameGenerationEnabledInProject())
+            {
+                Debug.Log("[FSR3] Frame Generation is disabled in all URP Renderer assets — skipping dxgi.dll proxy deployment (100% anti-cheat safe Upscaling-only build).");
+                return;
+            }
 
             string exeDir = Path.GetDirectoryName(report.summary.outputPath);
             if (string.IsNullOrEmpty(exeDir) || !Directory.Exists(exeDir))
@@ -65,7 +94,7 @@ namespace AMD.FidelityFX.FSR3.Editor
             if (File.Exists(srcDxgi))
             {
                 File.Copy(srcDxgi, Path.Combine(exeDir, "dxgi.dll"), true);
-                Debug.Log($"[FSR3] Deployed boot-time Frame Generation proxy: {Path.Combine(exeDir, "dxgi.dll")}");
+                Debug.Log($"[FSR3] Deployed boot-time Frame Generation proxy: {Path.Combine(exeDir, "dxgi.dll")} (Note: for multiplayer titles using EAC/BattlEye, disable Frame Generation or allowlist/sign dxgi.dll with your anti-cheat vendor.)");
             }
             else
             {

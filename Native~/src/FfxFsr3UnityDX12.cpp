@@ -42,6 +42,7 @@ enum FfxUnityStatus : int32_t
     kStatusNotD3D12            = -1,
     kStatusAmdDllMissing       = -2,
     kStatusContextCreateFailed = -3,
+    kStatusUnsupportedGpu      = -4, // GPU lacks D3D12 SM 6.2 / WaveOps (auto-falls back to Compute Shader)
 };
 
 // Struct passed from C# for Upscale dispatch (matches StructLayout.Sequential)
@@ -150,15 +151,37 @@ namespace
     std::atomic<uint64_t>  g_FgGenCount{0};
     std::mutex             g_Mutex;
     std::mutex             g_FgCallbackMutex; // Protects g_FgCtx between Present thread callback & render/shutdown thread
+    std::mutex             g_DllLoadMutex;    // Protects AMD DLL loading across main thread queries & render thread
 
     void FgDiagLog(const char* msg)
     {
         OutputDebugStringA(msg);
         if (GetEnvironmentVariableA("FFX_FG_DEBUG_LOG", nullptr, 0) > 0)
         {
-            FILE* f = fopen("ffx_fg_proxy.log", "a");
-            if (f) { fprintf(f, "%s\n", msg); fclose(f); }
+            wchar_t tempDir[MAX_PATH] = {};
+            DWORD len = GetTempPathW(MAX_PATH, tempDir);
+            if (len > 0 && len < MAX_PATH - 24)
+            {
+                wcscat_s(tempDir, L"ffx_fg_proxy.log");
+                FILE* f = _wfopen(tempDir, L"a");
+                if (f) { fprintf(f, "%s\n", msg); fclose(f); }
+            }
         }
+    }
+
+    // Verify GPU supports D3D12 Shader Model 6.2 + WaveOps (required by AMD FSR 3.1.3 across AMD/NVIDIA/Intel)
+    bool IsGpuSupportedForFsr3(ID3D12Device* device)
+    {
+        if (!device) return false;
+        D3D12_FEATURE_DATA_SHADER_MODEL sm{ D3D_SHADER_MODEL_6_2 };
+        bool hasSm62 = SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &sm, sizeof(sm))) &&
+                       sm.HighestShaderModel >= D3D_SHADER_MODEL_6_2;
+
+        D3D12_FEATURE_DATA_D3D12_OPTIONS1 opts1{};
+        bool hasWaveOps = SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &opts1, sizeof(opts1))) &&
+                          opts1.WaveOps == TRUE;
+
+        return hasSm62 && hasWaveOps;
     }
 
     void WaitForGpuIdle()
@@ -181,10 +204,11 @@ namespace
 
     bool LoadAmdFidelityFXDll()
     {
+        std::lock_guard<std::mutex> lock(g_DllLoadMutex);
         if (g_AmdModule != nullptr && g_ffxCreateContext != nullptr)
             return true;
 
-        // First try loading amd_fidelityfx_dx12.dll from the same folder as this plugin DLL
+        // Load amd_fidelityfx_dx12.dll strictly from plugin directory or exe directory (prevents CWE-427 DLL hijacking)
         HMODULE selfMod = nullptr;
         if (GetModuleHandleExW(
                 GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -192,19 +216,32 @@ namespace
                 &selfMod))
         {
             wchar_t path[MAX_PATH] = {};
-            if (GetModuleFileNameW(selfMod, path, MAX_PATH) > 0)
+            DWORD len = GetModuleFileNameW(selfMod, path, MAX_PATH);
+            if (len > 0 && len < MAX_PATH)
             {
                 wchar_t* slash = wcsrchr(path, L'\\');
-                if (slash)
+                if (slash && static_cast<size_t>((slash + 1) - path) + 25 < MAX_PATH)
                 {
                     wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - path), L"amd_fidelityfx_dx12.dll");
-                    g_AmdModule = LoadLibraryW(path);
+                    g_AmdModule = LoadLibraryExW(path, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
                 }
             }
         }
 
         if (!g_AmdModule)
-            g_AmdModule = LoadLibraryW(L"amd_fidelityfx_dx12.dll");
+        {
+            wchar_t exePath[MAX_PATH] = {};
+            DWORD len = GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+            if (len > 0 && len < MAX_PATH)
+            {
+                wchar_t* slash = wcsrchr(exePath, L'\\');
+                if (slash && static_cast<size_t>((slash + 1) - exePath) + 25 < MAX_PATH)
+                {
+                    wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - exePath), L"amd_fidelityfx_dx12.dll");
+                    g_AmdModule = LoadLibraryExW(exePath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                }
+            }
+        }
 
         if (!g_AmdModule)
         {
@@ -356,15 +393,18 @@ namespace
         if (!p || !HasD3D12() || !LoadAmdFidelityFXDll())
             return;
 
+        // Validate dimensions to prevent zero-size or OOM GPU allocations from malformed params
+        if (p->renderWidth == 0 || p->renderHeight == 0 ||
+            p->displayWidth == 0 || p->displayHeight == 0 ||
+            p->renderWidth > p->displayWidth || p->renderHeight > p->displayHeight ||
+            p->displayWidth > 16384 || p->displayHeight > 16384)
+            return;
+
         ID3D12Device* device = D3D12GetDevice();
         if (!device) return;
 
         UnityGraphicsD3D12RecordingState recState{};
         if (!D3D12GetRecordingState(&recState) || !recState.commandList)
-            return;
-
-        std::lock_guard<std::mutex> lock(g_Mutex);
-        if (!EnsureUpscaleContext(device, *p))
             return;
 
         auto* colorRes  = static_cast<ID3D12Resource*>(p->colorResource);
@@ -375,6 +415,14 @@ namespace
         auto* outputRes = static_cast<ID3D12Resource*>(p->outputResource);
 
         if (!colorRes || !depthRes || !mvRes || !outputRes)
+            return;
+
+        // AMD FSR 3.1.3 DX12 requires non-MSAA textures (prevents black screen / driver crash if MSAA is enabled)
+        if (colorRes->GetDesc().SampleDesc.Count > 1 || outputRes->GetDesc().SampleDesc.Count > 1)
+            return;
+
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        if (!EnsureUpscaleContext(device, *p))
             return;
 
         // Ask Unity's D3D12 backend to insert barriers into expected states (on D3D12v8+)
@@ -687,8 +735,15 @@ namespace
                     queueCfg.ensureActiveRenderTextureIsBound = false;
                     D3D12ConfigureEvent(kEventShutdown, &queueCfg);
 
-                    if (LoadAmdFidelityFXDll())
+                    if (!IsGpuSupportedForFsr3(D3D12GetDevice()))
+                    {
+                        g_Status = kStatusUnsupportedGpu;
+                        FgDiagLog("[FfxFsr3UnityDX12] GPU does not support D3D12 SM 6.2 + WaveOps; falling back to Compute Shader.");
+                    }
+                    else if (LoadAmdFidelityFXDll())
+                    {
                         g_Status = kStatusReadyUpscaleOnly;
+                    }
                 }
             }
             else
