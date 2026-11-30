@@ -627,7 +627,17 @@ namespace
         cfg.flags                   = (p->drawDebugTearLines ? FFX_FRAMEGENERATION_FLAG_DRAW_DEBUG_TEAR_LINES : 0) |
                                       (p->drawDebugPacingLines ? FFX_FRAMEGENERATION_FLAG_DRAW_DEBUG_PACING_LINES : 0);
 
+        // Optional HUD-less UI Composition: pass pre-UI upscaled color buffer so AMD FG extracts & preserves crisp UI
+        auto* hudlessRes = static_cast<ID3D12Resource*>(p->hudlessResource);
+        if (hudlessRes)
+        {
+            D3D12RequestState(hudlessRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            cfg.HUDLessColor = ffxApiGetResourceDX12(hudlessRes, FFX_API_RESOURCE_STATE_COMPUTE_READ);
+        }
+
         g_LastFfxError = g_ffxConfigure(&g_FgCtx, &cfg.header);
+        if (hudlessRes)
+            D3D12NotifyState(hudlessRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
     }
 
     void HandleFgPrepareDispatch(const FfxUnityFrameGenParams* p)

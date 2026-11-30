@@ -40,7 +40,13 @@ namespace AMD.FidelityFX.FSR3
 
         public static bool IsAvailable => ActiveBackend != null;
         public static string ActivePipelineName => ActiveBackend != null ? ActiveBackend.PipelineName : "None";
-        public static bool IsNativeDX12Active => FfxFsr3Native.TryIsNativeReady(out _);
+        public static bool IsNativeDX12Active =>
+            SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 &&
+            FfxFsr3Native.TryIsNativeReady(out _);
+
+        public static bool IsNativeVulkanActive =>
+            SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan &&
+            FfxFsr3Native.TryIsNativeReady(out _);
         public static bool IsFrameGenActive
         {
             get
@@ -89,6 +95,13 @@ namespace AMD.FidelityFX.FSR3
             var backend = ActiveBackend;
             if (backend?.Settings == null) return;
             backend.Settings.enableFrameGeneration = enabled;
+        }
+
+        public static void SetHudlessUiComposition(bool enabled)
+        {
+            var backend = ActiveBackend;
+            if (backend?.Settings == null) return;
+            backend.Settings.enableHudlessUiComposition = enabled;
         }
 
         public static void SetAutoReactiveMask(bool enabled, float scale = 0.5f)

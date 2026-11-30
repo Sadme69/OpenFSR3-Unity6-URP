@@ -12,7 +12,9 @@ param(
 
     [string]$ZigExe = "zig",
 
-    [string]$CacheDir = ""
+    [string]$CacheDir = "",
+
+    [string]$VulkanIncludeDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,7 +45,7 @@ Write-Host "[1/2] Compiling FfxFsr3UnityDX12.dll..." -ForegroundColor Cyan
     -o "$pkgRoot\Plugins\x86_64\FfxFsr3UnityDX12.dll"
 if ($LASTEXITCODE -ne 0) { throw "FfxFsr3UnityDX12.dll build failed" }
 
-Write-Host "[2/2] Compiling boot-time dxgi.dll SwapChain proxy..." -ForegroundColor Cyan
+Write-Host "[2/3] Compiling boot-time dxgi.dll SwapChain proxy..." -ForegroundColor Cyan
 & $ZigExe c++ `
     -target x86_64-windows-gnu `
     -shared -O2 -s -std=c++17 `
@@ -53,6 +55,21 @@ Write-Host "[2/2] Compiling boot-time dxgi.dll SwapChain proxy..." -ForegroundCo
     -ld3d12 -lole32 -luuid `
     -o "$nativeDir\bin\dxgi.dll"
 if ($LASTEXITCODE -ne 0) { throw "dxgi.dll build failed" }
+
+if ($VulkanIncludeDir -and (Test-Path (Join-Path $VulkanIncludeDir "vulkan\vulkan.h"))) {
+    Write-Host "[3/3] Compiling FfxFsr3UnityVK.dll (Official AMD Vulkan FSR 3.1.3)..." -ForegroundColor Cyan
+    & $ZigExe c++ `
+        -target x86_64-windows-gnu `
+        -shared -O2 -s -std=c++17 `
+        -I"$unityApi" `
+        -I"$nativeDir\include" `
+        -I"$VulkanIncludeDir" `
+        "$nativeDir\src\FfxFsr3UnityVK.cpp" `
+        -o "$pkgRoot\Plugins\x86_64\FfxFsr3UnityVK.dll"
+    if ($LASTEXITCODE -ne 0) { throw "FfxFsr3UnityVK.dll build failed" }
+} else {
+    Write-Host "[3/3] Skipping FfxFsr3UnityVK.dll (pass -VulkanIncludeDir to build Vulkan plugin)." -ForegroundColor Yellow
+}
 
 Remove-Item "$pkgRoot\Plugins\x86_64\*.pdb","$pkgRoot\Plugins\x86_64\*.lib","$nativeDir\bin\*.pdb","$nativeDir\bin\*.lib" -ErrorAction SilentlyContinue
 Write-Host "Build succeeded!" -ForegroundColor Green

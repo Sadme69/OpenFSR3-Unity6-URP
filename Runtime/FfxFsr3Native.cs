@@ -90,9 +90,22 @@ namespace AMD.FidelityFX.FSR3
         public const int EventShutdown          = 1004;
 
         private const string NativeDll = "FfxFsr3UnityDX12";
+        private const string NativeVkDll = "FfxFsr3UnityVK";
 
         [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
         public static extern IntPtr FfxUnity_GetRenderEventAndDataFunc();
+
+        [DllImport(NativeVkDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern IntPtr FfxUnityVK_GetRenderEventAndDataFunc();
+
+        [DllImport(NativeVkDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnityVK_GetStatus();
+
+        [DllImport(NativeVkDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnityVK_IsNativeReady();
+
+        [DllImport(NativeVkDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern ulong FfxUnityVK_GetDispatchCount();
 
         [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
         public static extern int FfxUnity_GetStatus();
@@ -122,6 +135,11 @@ namespace AMD.FidelityFX.FSR3
         {
             try
             {
+                if (UnityEngine.SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan)
+                {
+                    status = (FfxUnityNativeStatus)FfxUnityVK_GetStatus();
+                    return FfxUnityVK_IsNativeReady() != 0;
+                }
                 status = (FfxUnityNativeStatus)FfxUnity_GetStatus();
                 return FfxUnity_IsNativeReady() != 0;
             }
@@ -130,6 +148,20 @@ namespace AMD.FidelityFX.FSR3
                 status = FfxUnityNativeStatus.AmdDllMissing;
                 return false;
             }
+        }
+
+        public static IntPtr GetActiveRenderEventAndDataFunc()
+        {
+            if (UnityEngine.SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan)
+                return FfxUnityVK_GetRenderEventAndDataFunc();
+            return FfxUnity_GetRenderEventAndDataFunc();
+        }
+
+        public static bool IsSupportedNativeGraphicsApi()
+        {
+            var api = UnityEngine.SystemInfo.graphicsDeviceType;
+            return api == UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 ||
+                   api == UnityEngine.Rendering.GraphicsDeviceType.Vulkan;
         }
     }
 }

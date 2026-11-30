@@ -52,6 +52,34 @@ namespace AMD.FidelityFX.FSR3.Editor
             Selection.activeGameObject = cam.gameObject;
         }
 
+        [MenuItem("Tools/AMD FidelityFX FSR 3/Add Auto Texture Mip-Bias Controller")]
+        public static void AddMipBiasController()
+        {
+            Camera cam = Camera.main;
+            GameObject target = cam != null ? cam.gameObject : new GameObject("FSR3 MipBias Controller");
+            if (target.GetComponent<FSR3MipBiasController>() == null)
+            {
+                Undo.AddComponent<FSR3MipBiasController>(target);
+                EditorUtility.SetDirty(target);
+            }
+            Selection.activeGameObject = target;
+            Debug.Log("[AMD FSR 3] Added FSR3MipBiasController — scene textures will automatically adjust mipMapBias for sharper upscaling.");
+        }
+
+        [MenuItem("Tools/AMD FidelityFX FSR 3/Add Auto Target-FPS Dynamic Resolution")]
+        public static void AddDynamicResolution()
+        {
+            Camera cam = Camera.main;
+            GameObject target = cam != null ? cam.gameObject : new GameObject("FSR3 Dynamic Resolution");
+            if (target.GetComponent<FSR3DynamicResolution>() == null)
+            {
+                Undo.AddComponent<FSR3DynamicResolution>(target);
+                EditorUtility.SetDirty(target);
+            }
+            Selection.activeGameObject = target;
+            Debug.Log("[AMD FSR 3] Added FSR3DynamicResolution — upscale ratio will smoothly adapt to hold target FPS.");
+        }
+
         private static void AutoAssignShader(ref ComputeShader field, string shaderName)
         {
             if (field != null) return;

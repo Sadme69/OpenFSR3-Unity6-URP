@@ -11,8 +11,11 @@ An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD Fidel
 
 ## Features
 - **All Unity 6 Render Pipelines in One Package:** Conditional sub-assemblies (`versionDefines` / `defineConstraints`) automatically compile only the pipeline(s) installed in your project — zero missing-assembly errors in Built-in, URP, or HDRP.
-- **True Official AMD FSR 3.1.3 Upscaling (Direct3D 12):** Calls AMD's digitally signed `amd_fidelityfx_dx12.dll` directly on Unity's active `ID3D12GraphicsCommandList*` via `IUnityGraphicsD3D12v8` / `v7` (`FfxFsr3UnityDX12.dll`).
-- **True AMD FSR 3.1.3 Frame Generation (Windows DX12 Standalone Builds):** Includes an open-source boot-time `dxgi.dll` SwapChain interposer (`Native~/src/FfxDxgiProxy.cpp`) and an anti-cheat-safe Build Post-Processor (`FSR3BuildPostProcessor.cs`) that deploys it only when Frame Generation is enabled.
+- **True Official AMD FSR 3.1.3 Upscaling (Direct3D 12 & Vulkan):** Calls AMD's digitally signed `amd_fidelityfx_dx12.dll` (DX12) and `amd_fidelityfx_vk.dll` (Vulkan) directly via Unity's native `IUnityGraphicsD3D12` and `IUnityGraphicsVulkan` plugin APIs (`FfxFsr3UnityDX12.dll` / `FfxFsr3UnityVK.dll`).
+- **True AMD FSR 3.1.3 Frame Generation + HUD-less UI Composition (Windows DX12 Standalone Builds):** Includes an open-source boot-time `dxgi.dll` SwapChain interposer (`Native~/src/FfxDxgiProxy.cpp`), an anti-cheat-safe Build Post-Processor (`FSR3BuildPostProcessor.cs`), and optional AMD `HUDLessColor` UI extraction (`enableHudlessUiComposition`) so Screen-Space Overlay HUDs stay crisp without Optical Flow wobble.
+- **Auto Texture Mip-Bias (`FSR3MipBiasController`):** Automatically applies `-log2(ratio)` `Texture2D.mipMapBias` to scene textures (and restores original values on exit) so Unity's standard Built-in/URP/HDRP Lit materials stay razor-sharp.
+- **Auto Target-FPS Dynamic Resolution (`FSR3DynamicResolution`):** Smoothly scales `customUpscaleRatio` (`1.0×`–`2.0×`) to hold a locked target FPS (e.g., 60 / 90 / 120 FPS) without temporal history resets.
+- **Ready-to-Import UPM Sample (`Samples~/InGameSettingsUI`):** Plug-and-play In-Game FSR 3 Settings Menu & Live Benchmark HUD (press `F10` or click the benchmark bar).
 - **Cross-API Compute Shader Fallback (DX11 / Vulkan / Metal / Legacy GPUs):** Automatically falls back to a temporal Lanczos2 + Auto Reactive Mask + HDR-safe AMD RCAS Compute Shader pipeline.
 - **Unified 1-Line Runtime C# API (`FSR3.*`):** Identical runtime API across Built-in, URP, and HDRP.
 - **Official AMD Quality Presets:** `NativeAA` (1.0×), `Quality` (1.5×), `Balanced` (1.7×), `Performance` (2.0×), `UltraPerformance` (3.0×), and `Custom` (1.0×–3.0×).

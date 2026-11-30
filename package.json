@@ -1,6 +1,6 @@
 {
   "name": "com.openfsr3.unity6.urp",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "displayName": "OpenFSR3 for Unity 6 — All Pipelines (Built-in, URP, HDRP)",
   "description": "Open-source (MIT) Unity 6 integration for AMD FidelityFX™ Super Resolution 3.1.3 Upscaling and Frame Generation across Built-in, URP (RenderGraph), and HDRP (CustomPass) on Direct3D 12, with cross-API DX11/Vulkan/Metal Compute Shader fallback.",
   "unity": "6000.0",
@@ -20,6 +20,13 @@
     "dx11"
   ],
   "dependencies": {},
+  "samples": [
+    {
+      "displayName": "In-Game Settings UI & Benchmark HUD",
+      "description": "Drop-in runtime FSR 3.1.3 Graphics Settings panel and live FPS/Resolution benchmark HUD (press F10 to toggle). Works in Built-in, URP, and HDRP.",
+      "path": "Samples~/InGameSettingsUI"
+    }
+  ],
   "author": {
     "name": "OpenFSR3 Contributors"
   }

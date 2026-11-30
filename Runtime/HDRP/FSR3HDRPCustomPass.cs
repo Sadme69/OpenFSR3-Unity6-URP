@@ -155,7 +155,7 @@ namespace AMD.FidelityFX.FSR3
             // PATH 1: OFFICIAL AMD NATIVE DX12 (FSR 3.1.3 Upscaling + FG)
             // =================================================================
             if (settings.useOfficialAmdNativeDX12 &&
-                SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 &&
+                FfxFsr3Native.IsSupportedNativeGraphicsApi() &&
                 FfxFsr3Native.TryIsNativeReady(out _) &&
                 ctx.cameraColorBuffer.rt != null &&
                 ctx.cameraColorBuffer.rt.antiAliasing <= 1 &&
@@ -209,17 +209,20 @@ namespace AMD.FidelityFX.FSR3
                     };
                     Marshal.StructureToPtr(up, m_UpscaleParamsRing[slot], false);
 
-                    IntPtr cb = FfxFsr3Native.FfxUnity_GetRenderEventAndDataFunc();
+                    IntPtr cb = FfxFsr3Native.GetActiveRenderEventAndDataFunc();
                     ctx.cmd.IssuePluginEventAndData(cb, FfxFsr3Native.EventUpscaleDispatch, m_UpscaleParamsRing[slot]);
 
-                    if (!Application.isEditor && settings.enableFrameGeneration && cam.cameraType == CameraType.Game)
+                    if (!Application.isEditor &&
+                        SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 &&
+                        settings.enableFrameGeneration &&
+                        cam.cameraType == CameraType.Game)
                     {
                         Transform tr = cam.transform;
                         var fg = new FfxUnityFrameGenParams
                         {
                             depthResource = depthPtr,
                             motionVectorsResource = mvPtr,
-                            hudlessResource = outPtr,
+                            hudlessResource = settings.enableHudlessUiComposition ? outPtr : IntPtr.Zero,
                             frameId = m_FgFrameId,
                             renderWidth = (uint)renderW,
                             renderHeight = (uint)renderH,

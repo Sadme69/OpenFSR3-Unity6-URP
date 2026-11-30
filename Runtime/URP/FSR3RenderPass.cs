@@ -326,7 +326,7 @@ namespace AMD.FidelityFX.FSR3
             // =================================================================
             if (m_Settings.useOfficialAmdNativeDX12 &&
                 srcDesc.msaaSamples == MSAASamples.None &&
-                SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 &&
+                FfxFsr3Native.IsSupportedNativeGraphicsApi() &&
                 FfxFsr3Native.TryIsNativeReady(out _))
             {
                 TextureDesc nativeOutDesc = new TextureDesc(displayW, displayH)
@@ -372,11 +372,14 @@ namespace AMD.FidelityFX.FSR3
                     passData.reactiveMask = nativeReactive;
                     passData.output = nativeOutput;
                     passData.useAutoReactive = useAutoReactive;
-                    passData.callbackPtr = FfxFsr3Native.FfxUnity_GetRenderEventAndDataFunc();
+                    passData.callbackPtr = FfxFsr3Native.GetActiveRenderEventAndDataFunc();
                     passData.upscaleParamsPtr = m_UpscaleParamsRing[slot];
                     passData.frameGenParamsPtr = m_FrameGenParamsRing[slot];
-                    // Never invoke FG swapchain flush events inside Unity Editor (causes severe per-frame GPU stalls!)
-                    passData.dispatchFrameGen = !Application.isEditor && m_Settings.enableFrameGeneration && cameraData.isGameCamera;
+                    // Frame Generation is DX12 Standalone only (never in Editor or Vulkan)
+                    passData.dispatchFrameGen = !Application.isEditor &&
+                                                SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 &&
+                                                m_Settings.enableFrameGeneration &&
+                                                cameraData.isGameCamera;
 
                     passData.upscaleParams = new FfxUnityUpscaleParams
                     {
@@ -407,6 +410,7 @@ namespace AMD.FidelityFX.FSR3
                     passData.frameGenParams = new FfxUnityFrameGenParams
                     {
                         frameId = m_FgFrameId,
+                        hudlessResource = m_Settings.enableHudlessUiComposition ? new IntPtr(1) : IntPtr.Zero,
                         renderWidth = (uint)renderW,
                         renderHeight = (uint)renderH,
                         displayWidth = (uint)displayW,
@@ -484,7 +488,7 @@ namespace AMD.FidelityFX.FSR3
                             var fg = data.frameGenParams;
                             fg.depthResource = up.depthResource;
                             fg.motionVectorsResource = up.motionVectorsResource;
-                            fg.hudlessResource = up.outputResource;
+                            fg.hudlessResource = fg.hudlessResource != IntPtr.Zero ? up.outputResource : IntPtr.Zero;
                             Marshal.StructureToPtr(fg, data.frameGenParamsPtr, false);
 
                             nativeCmd.IssuePluginEventAndData(data.callbackPtr, FfxFsr3Native.EventFgConfigure, data.frameGenParamsPtr);

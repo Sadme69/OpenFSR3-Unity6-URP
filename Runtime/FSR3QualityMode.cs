@@ -60,6 +60,8 @@ namespace AMD.FidelityFX.FSR3
         public bool enableFrameGeneration = false;
         [UnityEngine.Tooltip("Run Frame Generation on async compute queue. Keep OFF for maximum stability across NVIDIA/Intel/AMD GPUs; enable for extra throughput on modern RDNA/Ada GPUs.")]
         public bool allowAsyncFrameGen = false;
+        [UnityEngine.Tooltip("Pass the clean pre-UI upscaled color buffer as AMD HUDLessColor so Screen-Space Overlay UI / crosshairs stay crisp without Optical Flow wobble.")]
+        public bool enableHudlessUiComposition = false;
         public bool drawFgDebugTearLines = false;
         public bool drawFgDebugPacingLines = false;
 
