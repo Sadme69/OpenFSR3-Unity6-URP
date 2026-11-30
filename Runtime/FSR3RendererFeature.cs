@@ -43,6 +43,8 @@ namespace AMD.FidelityFX.FSR3
             if (m_RenderPass == null || !m_RenderPass.IsValid)
                 return;
 
+            m_RenderPass.SyncPassInput();
+
             if (settings.autoConfigureRenderScale &&
                 renderingData.cameraData.cameraType == CameraType.Game &&
                 GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urpAsset)

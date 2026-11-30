@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -140,13 +141,15 @@ namespace
     IDXGISwapChain4*       g_WrappedSwapChain = nullptr;
     uint32_t               g_FgDisplayW      = 0;
     uint32_t               g_FgDisplayH      = 0;
-    bool                   g_FgResetPending  = false;
+    uint32_t               g_FgFlags         = 0;
+    std::atomic<bool>      g_FgResetPending{false};
 
-    int32_t                g_Status          = kStatusUninitialized;
-    ffxReturnCode_t        g_LastFfxError    = FFX_API_RETURN_OK;
-    uint64_t               g_DispatchCount   = 0;
-    uint64_t               g_FgGenCount      = 0;
+    std::atomic<int32_t>   g_Status{kStatusUninitialized};
+    std::atomic<int32_t>   g_LastFfxError{FFX_API_RETURN_OK};
+    std::atomic<uint64_t>  g_DispatchCount{0};
+    std::atomic<uint64_t>  g_FgGenCount{0};
     std::mutex             g_Mutex;
+    std::mutex             g_FgCallbackMutex; // Protects g_FgCtx between Present thread callback & render/shutdown thread
 
     void FgDiagLog(const char* msg)
     {
@@ -238,8 +241,20 @@ namespace
 
     void DestroyFrameGenContexts()
     {
+        // Lock FG callback mutex so AMD's Present thread cannot use g_FgCtx during teardown
+        std::lock_guard<std::mutex> fgLock(g_FgCallbackMutex);
         if ((g_FgCtx || g_FgSwapChainCtx) && g_ffxDestroyContext)
         {
+            // Disable FG on swapchain before tearing down context
+            if (g_FgCtx && g_WrappedSwapChain && g_ffxConfigure)
+            {
+                ffxConfigureDescFrameGeneration disableCfg{};
+                disableCfg.header.type = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION;
+                disableCfg.swapChain = g_WrappedSwapChain;
+                disableCfg.frameGenerationEnabled = false;
+                disableCfg.frameGenerationCallback = nullptr;
+                g_ffxConfigure(&g_FgCtx, &disableCfg.header);
+            }
             WaitForGpuIdle();
         }
         if (g_FgCtx && g_ffxDestroyContext)
@@ -255,6 +270,7 @@ namespace
         g_WrappedSwapChain = nullptr;
         g_FgDisplayW = 0;
         g_FgDisplayH = 0;
+        g_FgFlags = 0;
     }
 
     bool EnsureUpscaleContext(ID3D12Device* device, const FfxUnityUpscaleParams& p)
@@ -313,22 +329,22 @@ namespace
     // AMD official Frame Generation dispatch callback (invoked by AMD's swapchain during Present)
     ffxReturnCode_t FfxFrameGenCallback(ffxDispatchDescFrameGeneration* params, void* /*pUserCtx*/)
     {
+        std::lock_guard<std::mutex> fgLock(g_FgCallbackMutex);
         if (!g_FgCtx || !g_ffxDispatch || !params)
             return FFX_API_RETURN_ERROR_PARAMETER;
 
-        if (g_FgResetPending)
+        if (g_FgResetPending.exchange(false))
         {
             params->reset = true;
-            g_FgResetPending = false;
         }
         ffxReturnCode_t rc = g_ffxDispatch(&g_FgCtx, &params->header);
         if (rc == FFX_API_RETURN_OK)
         {
-            g_FgGenCount++;
-            if (g_FgGenCount == 1 || g_FgGenCount == 60 || g_FgGenCount == 180)
+            uint64_t count = ++g_FgGenCount;
+            if (count == 1 || count == 60 || count == 180)
             {
                 char buf[160];
-                snprintf(buf, sizeof(buf), "[FfxFsr3UnityDX12] REAL AMD FRAME GENERATION ACTIVE! Generated frames: %llu (numGeneratedFrames=%u)", (unsigned long long)g_FgGenCount, params->numGeneratedFrames);
+                snprintf(buf, sizeof(buf), "[FfxFsr3UnityDX12] REAL AMD FRAME GENERATION ACTIVE! Generated frames: %llu (numGeneratedFrames=%u)", (unsigned long long)count, params->numGeneratedFrames);
                 FgDiagLog(buf);
             }
         }
@@ -435,6 +451,8 @@ namespace
 
         // Notify Unity of post-dispatch resource states (on D3D12v8+)
         D3D12NotifyState(colorRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
+        if (opaqueRes && p->enableAutoReactive)
+            D3D12NotifyState(opaqueRes, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
         D3D12NotifyState(depthRes,  D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
         D3D12NotifyState(mvRes,     D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE, false);
         if (reactRes)
@@ -479,13 +497,28 @@ namespace
         ID3D12Device* device = D3D12GetDevice();
         if (!device) return;
 
-        if (!g_FgCtx || g_FgDisplayW != dispW || g_FgDisplayH != dispH)
+        uint32_t fgFlags = (p->reversedZ ? FFX_FRAMEGENERATION_ENABLE_DEPTH_INVERTED : 0) |
+                           (p->allowAsync ? FFX_FRAMEGENERATION_ENABLE_ASYNC_WORKLOAD_SUPPORT : 0);
+
+        if (!g_FgCtx || g_FgDisplayW != dispW || g_FgDisplayH != dispH || g_FgFlags != fgFlags)
         {
-            if (g_FgCtx && g_ffxDestroyContext)
             {
-                WaitForGpuIdle();
-                g_ffxDestroyContext(&g_FgCtx, nullptr);
-                g_FgCtx = nullptr;
+                std::lock_guard<std::mutex> fgLock(g_FgCallbackMutex);
+                if (g_FgCtx && g_ffxDestroyContext)
+                {
+                    if (g_WrappedSwapChain && g_ffxConfigure)
+                    {
+                        ffxConfigureDescFrameGeneration disableCfg{};
+                        disableCfg.header.type = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION;
+                        disableCfg.swapChain = g_WrappedSwapChain;
+                        disableCfg.frameGenerationEnabled = false;
+                        disableCfg.frameGenerationCallback = nullptr;
+                        g_ffxConfigure(&g_FgCtx, &disableCfg.header);
+                    }
+                    WaitForGpuIdle();
+                    g_ffxDestroyContext(&g_FgCtx, nullptr);
+                    g_FgCtx = nullptr;
+                }
             }
 
             ffxCreateBackendDX12Desc backendDesc{};
@@ -496,15 +529,17 @@ namespace
             ffxCreateContextDescFrameGeneration fgCreate{};
             fgCreate.header.type         = FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION;
             fgCreate.header.pNext        = &backendDesc.header;
-            fgCreate.flags               = (p->reversedZ ? FFX_FRAMEGENERATION_ENABLE_DEPTH_INVERTED : 0) |
-                                           (p->allowAsync ? FFX_FRAMEGENERATION_ENABLE_ASYNC_WORKLOAD_SUPPORT : 0);
+            fgCreate.flags               = fgFlags;
             fgCreate.displaySize.width   = dispW;
             fgCreate.displaySize.height  = dispH;
             fgCreate.maxRenderSize.width = dispW;
             fgCreate.maxRenderSize.height= dispH;
             fgCreate.backBufferFormat    = ffxApiGetSurfaceFormatDX12(scFmt);
 
-            g_LastFfxError = g_ffxCreateContext(&g_FgCtx, &fgCreate.header, nullptr);
+            {
+                std::lock_guard<std::mutex> fgLock(g_FgCallbackMutex);
+                g_LastFfxError = g_ffxCreateContext(&g_FgCtx, &fgCreate.header, nullptr);
+            }
             if (g_LastFfxError != FFX_API_RETURN_OK)
             {
                 char buf[128];
@@ -517,6 +552,7 @@ namespace
             g_WrappedSwapChain = proxySc;
             g_FgDisplayW = dispW;
             g_FgDisplayH = dispH;
+            g_FgFlags = fgFlags;
             g_Status = kStatusReadyUpscaleAndFG;
 
             char buf[160];

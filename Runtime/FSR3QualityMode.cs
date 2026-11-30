@@ -58,7 +58,8 @@ namespace AMD.FidelityFX.FSR3
         [UnityEngine.Header("FSR 3.1.3 Frame Generation (Requires Boot-Time DXGI Proxy)")]
         [UnityEngine.Tooltip("Keep OFF unless using a boot-time DXGI SwapChain interposer. Wrapping Unity's live DX12 swapchain mid-flight causes D3D12Core backbuffer crashes.")]
         public bool enableFrameGeneration = false;
-        public bool allowAsyncFrameGen = true;
+        [UnityEngine.Tooltip("Run Frame Generation on async compute queue. Keep OFF for maximum stability across NVIDIA/Intel/AMD GPUs; enable for extra throughput on modern RDNA/Ada GPUs.")]
+        public bool allowAsyncFrameGen = false;
         public bool drawFgDebugTearLines = false;
         public bool drawFgDebugPacingLines = false;
 

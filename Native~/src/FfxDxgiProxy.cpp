@@ -14,6 +14,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <mutex>
 
 #include "ffx_api/ffx_api.h"
 #include "ffx_api/ffx_api_types.h"
@@ -45,6 +46,7 @@ namespace
     DXGI_FORMAT      g_FgFormat       = DXGI_FORMAT_R8G8B8A8_UNORM;
     uint32_t         g_FgWidth        = 0;
     uint32_t         g_FgHeight       = 0;
+    std::mutex       g_ProxyMutex;
 
     void ProxyLog(const char* msg)
     {
@@ -58,6 +60,7 @@ namespace
 
     bool EnsureRealDxgi()
     {
+        std::lock_guard<std::mutex> lock(g_ProxyMutex);
         if (g_RealDxgi) return true;
         wchar_t sysPath[MAX_PATH] = {};
         GetSystemDirectoryW(sysPath, MAX_PATH);
@@ -75,6 +78,7 @@ namespace
 
     bool EnsureAmdDll()
     {
+        std::lock_guard<std::mutex> lock(g_ProxyMutex);
         if (g_AmdDll && g_ffxCreateContext) return true;
         g_AmdDll = LoadLibraryW(L"amd_fidelityfx_dx12.dll");
         if (!g_AmdDll)
@@ -172,7 +176,11 @@ namespace
             IDXGISwapChain1** ppSwapChain) override
         {
             ID3D12CommandQueue* queue = nullptr;
-            if (pDevice && pDesc && ppSwapChain && !g_FgSwapChain &&
+            // Only wrap primary game DX12 swapchains (skip tiny helper/video swapchains)
+            bool isGameSwapChain = pDesc && pDesc->BufferCount >= 2 &&
+                                   (pDesc->Width == 0 || pDesc->Width >= 128) &&
+                                   (pDesc->Height == 0 || pDesc->Height >= 128);
+            if (pDevice && isGameSwapChain && ppSwapChain && !g_FgSwapChain &&
                 SUCCEEDED(pDevice->QueryInterface(__uuidof(ID3D12CommandQueue), reinterpret_cast<void**>(&queue))) &&
                 queue && EnsureAmdDll())
             {
@@ -303,7 +311,18 @@ extern "C"
 
     int32_t WINAPI FfxProxy_GetSwapChain(IDXGISwapChain4** outSc, DXGI_FORMAT* outFmt, uint32_t* outW, uint32_t* outH)
     {
+        std::lock_guard<std::mutex> lock(g_ProxyMutex);
         if (!g_FgSwapChain) return 0;
+
+        // Query LIVE swapchain dimensions & format so window resizes / Alt+Tab never use stale boot-time sizes!
+        DXGI_SWAP_CHAIN_DESC1 liveDesc{};
+        if (SUCCEEDED(g_FgSwapChain->GetDesc1(&liveDesc)))
+        {
+            g_FgFormat = liveDesc.Format;
+            g_FgWidth  = liveDesc.Width;
+            g_FgHeight = liveDesc.Height;
+        }
+
         if (outSc)  *outSc  = g_FgSwapChain;
         if (outFmt) *outFmt = g_FgFormat;
         if (outW)   *outW   = g_FgWidth;

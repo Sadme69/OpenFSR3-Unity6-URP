@@ -46,6 +46,7 @@ namespace AMD.FidelityFX.FSR3
             public int width;
             public int height;
             public bool initialized;
+            public int lastUsedFrame;
 
             public void EnsureAllocated(int w, int h, GraphicsFormat colorFormat)
             {
@@ -83,6 +84,9 @@ namespace AMD.FidelityFX.FSR3
         }
 
         private readonly Dictionary<int, CameraHistory> m_CameraHistories = new Dictionary<int, CameraHistory>();
+        private readonly List<int> m_StaleCameraIds = new List<int>();
+        private bool m_LastAutoReactiveInput;
+        private bool m_Disposed;
 
         // RenderGraph PassData containers
         private class PreparePassData
@@ -191,10 +195,10 @@ namespace AMD.FidelityFX.FSR3
             profilingSampler = new ProfilingSampler("AMD FidelityFX FSR 3");
 
             // Only request Opaque Color copy when Auto Reactive Mask is explicitly enabled
-            var passInput = ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion;
-            if (settings != null && settings.enableAutoReactiveMask)
-                passInput |= ScriptableRenderPassInput.Color;
-            ConfigureInput(passInput);
+            m_LastAutoReactiveInput = settings != null && settings.enableAutoReactiveMask;
+            ConfigureInput(m_LastAutoReactiveInput
+                ? (ScriptableRenderPassInput.Color | ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion)
+                : (ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion));
 
             m_PrepareKernel = prepareShader != null ? prepareShader.FindKernel("CSPrepareInputs") : -1;
             m_AccumulateKernel = accumulateShader != null ? accumulateShader.FindKernel("CSTemporalAccumulate") : -1;
@@ -210,8 +214,41 @@ namespace AMD.FidelityFX.FSR3
         }
 
         public bool IsValid =>
-            (m_Settings.useOfficialAmdNativeDX12 && FfxFsr3Native.TryIsNativeReady(out _)) ||
-            (m_PrepareKernel >= 0 && m_AccumulateKernel >= 0 && m_RcasKernel >= 0);
+            !m_Disposed && (
+                (m_Settings.useOfficialAmdNativeDX12 && FfxFsr3Native.TryIsNativeReady(out _)) ||
+                (m_PrepareKernel >= 0 && m_AccumulateKernel >= 0 && m_RcasKernel >= 0)
+            );
+
+        public void SyncPassInput()
+        {
+            bool wantOpaque = m_Settings != null && m_Settings.enableAutoReactiveMask;
+            if (wantOpaque != m_LastAutoReactiveInput)
+            {
+                m_LastAutoReactiveInput = wantOpaque;
+                ConfigureInput(wantOpaque
+                    ? (ScriptableRenderPassInput.Color | ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion)
+                    : (ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Motion));
+            }
+        }
+
+        private void PruneStaleCameraHistories(int currentFrame)
+        {
+            if (m_CameraHistories.Count == 0 || (currentFrame & 63) != 0)
+                return;
+
+            m_StaleCameraIds.Clear();
+            foreach (var kv in m_CameraHistories)
+            {
+                if (currentFrame - kv.Value.lastUsedFrame > 120)
+                    m_StaleCameraIds.Add(kv.Key);
+            }
+            for (int i = 0; i < m_StaleCameraIds.Count; i++)
+            {
+                int id = m_StaleCameraIds[i];
+                m_CameraHistories[id].Dispose();
+                m_CameraHistories.Remove(id);
+            }
+        }
 
         public void ResetAllHistories()
         {
@@ -442,12 +479,15 @@ namespace AMD.FidelityFX.FSR3
             }
 
             // Fetch or allocate persistent per-camera history buffers (Compute Fallback only)
+            int nowFrame = Time.frameCount;
+            PruneStaleCameraHistories(nowFrame);
             int camId = cameraData.camera.GetInstanceID();
             if (!m_CameraHistories.TryGetValue(camId, out CameraHistory history))
             {
                 history = new CameraHistory();
                 m_CameraHistories[camId] = history;
             }
+            history.lastUsedFrame = nowFrame;
             history.EnsureAllocated(displayW, displayH, colorFormat);
             if (!history.initialized)
                 resetHistory = true;
@@ -669,14 +709,13 @@ namespace AMD.FidelityFX.FSR3
             resourceData.cameraColor = finalOutput;
         }
 
-        public void Dispose()
+        ~FSR3RenderPass()
         {
-            foreach (var h in m_CameraHistories.Values)
-            {
-                h.Dispose();
-            }
-            m_CameraHistories.Clear();
+            ReleaseUnmanaged();
+        }
 
+        private void ReleaseUnmanaged()
+        {
             for (int i = 0; i < ParamRingSize; i++)
             {
                 if (m_UpscaleParamsRing[i] != IntPtr.Zero)
@@ -690,6 +729,20 @@ namespace AMD.FidelityFX.FSR3
                     m_FrameGenParamsRing[i] = IntPtr.Zero;
                 }
             }
+        }
+
+        public void Dispose()
+        {
+            if (m_Disposed) return;
+            m_Disposed = true;
+
+            foreach (var h in m_CameraHistories.Values)
+            {
+                h.Dispose();
+            }
+            m_CameraHistories.Clear();
+            ReleaseUnmanaged();
+            GC.SuppressFinalize(this);
         }
     }
 }
