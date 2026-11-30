@@ -8,8 +8,8 @@ namespace AMD.FidelityFX.FSR3.Editor
 {
     /// <summary>
     /// Automatically deploys the boot-time dxgi.dll SwapChain interposer and
-    /// amd_fidelityfx_dx12.dll next to the built Windows x64 .exe so AMD FSR 3.1.3
-    /// Frame Generation works out of the box in Standalone DX12 builds.
+    /// amd_fidelityfx_dx12.dll next to the built Windows x64 .exe when Frame Generation
+    /// is enabled in any Built-in, URP, or HDRP asset/scene in the project.
     /// Toggle via Tools -> AMD FidelityFX FSR 3 -> Auto-Deploy FrameGen Proxy on Build.
     /// </summary>
     public class FSR3BuildPostProcessor : IPostprocessBuildWithReport
@@ -41,22 +41,47 @@ namespace AMD.FidelityFX.FSR3.Editor
 
         private static bool IsFrameGenerationEnabledInProject()
         {
-            string[] rendererGuids = AssetDatabase.FindAssets("t:ScriptableRendererData");
-            foreach (string guid in rendererGuids)
+            // 1. Check URP ScriptableRendererData assets via IFSR3Backend (no hard URP assembly dependency)
+            string[] assetGuids = AssetDatabase.FindAssets("t:ScriptableObject");
+            foreach (string guid in assetGuids)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (string.IsNullOrEmpty(path) || !path.EndsWith(".asset"))
+                    continue;
+
                 UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(path);
                 foreach (UnityEngine.Object obj in subAssets)
                 {
-                    if (obj is FSR3RendererFeature feat &&
-                        feat.isActive &&
-                        feat.settings != null &&
-                        feat.settings.enableFrameGeneration)
+                    if (obj is IFSR3Backend backend &&
+                        backend.Settings != null &&
+                        backend.Settings.enableFrameGeneration)
                     {
                         return true;
                     }
                 }
             }
+
+            // 2. Check Built-in FSR3BuiltInCamera components in loaded scenes or prefabs
+            foreach (var cam in Resources.FindObjectsOfTypeAll<FSR3BuiltInCamera>())
+            {
+                if (cam != null && cam.enabled && cam.settings != null && cam.settings.enableFrameGeneration)
+                    return true;
+            }
+
+            // 3. Check scene/prefab YAML assets for enableFrameGeneration: 1 (covers unloaded Built-in & HDRP scenes)
+            foreach (var scene in EditorBuildSettings.scenes)
+            {
+                if (!scene.enabled || string.IsNullOrEmpty(scene.path) || !File.Exists(scene.path))
+                    continue;
+                try
+                {
+                    string text = File.ReadAllText(scene.path);
+                    if (text.Contains("enableFrameGeneration: 1"))
+                        return true;
+                }
+                catch { }
+            }
+
             return false;
         }
 
@@ -68,11 +93,10 @@ namespace AMD.FidelityFX.FSR3.Editor
             if (report.summary.platform != BuildTarget.StandaloneWindows64)
                 return;
 
-            // Anti-Cheat safety: never deploy boot-time dxgi.dll unless a URP Renderer Feature
-            // in this project actually has Enable Frame Generation checked.
+            // Anti-Cheat safety: never deploy boot-time dxgi.dll unless Frame Generation is enabled
             if (!IsFrameGenerationEnabledInProject())
             {
-                Debug.Log("[FSR3] Frame Generation is disabled in all URP Renderer assets — skipping dxgi.dll proxy deployment (100% anti-cheat safe Upscaling-only build).");
+                Debug.Log("[FSR3] Frame Generation is disabled in all project pipelines/scenes — skipping dxgi.dll proxy deployment (100% anti-cheat safe Upscaling-only build).");
                 return;
             }
 
@@ -80,7 +104,6 @@ namespace AMD.FidelityFX.FSR3.Editor
             if (string.IsNullOrEmpty(exeDir) || !Directory.Exists(exeDir))
                 return;
 
-            // Resolve package root dynamically from this script's asset path
             string[] guids = AssetDatabase.FindAssets("FSR3BuildPostProcessor t:MonoScript");
             if (guids.Length == 0)
                 return;

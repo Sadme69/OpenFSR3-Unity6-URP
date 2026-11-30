@@ -1,27 +1,23 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace AMD.FidelityFX.FSR3
 {
     /// <summary>
     /// Applies official AMD FSR 3 Halton(2,3) subpixel camera projection jitter and
-    /// manages URP render scale + history reset for Unity 6 (6000.3.18f1).
-    /// Attach to your Main Camera alongside the FSR3RendererFeature on your URP Renderer.
+    /// automatic teleport/cut history reset across ALL Unity 6 Render Pipelines
+    /// (Built-in, URP, and HDRP).
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
     public class FSR3CameraJitter : MonoBehaviour
     {
-        [Tooltip("Override quality mode at runtime (synced with FSR3RendererFeature).")]
+        [Tooltip("Quality mode used to compute jitter phase count (synced automatically with active FSR3 backend).")]
         public FSR3QualityMode qualityMode = FSR3QualityMode.Quality;
 
         [Range(1.0f, 3.0f)]
         public float customUpscaleRatio = 1.5f;
-
-        [Tooltip("Only enable if you are NOT using FSR3RendererFeature's Auto Configure Render Scale (prevents renderScale fighting).")]
-        public bool syncUrpRenderScale = false;
 
         private Camera m_Camera;
         private int m_FrameIndex;
@@ -65,14 +61,20 @@ namespace AMD.FidelityFX.FSR3
         {
             m_Camera = GetComponent<Camera>();
             m_PendingHistoryReset = true;
+            // SRP (URP & HDRP) callbacks
             RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
             RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
+            // Built-in Render Pipeline callbacks
+            Camera.onPreCull += OnBuiltInPreCull;
+            Camera.onPostRender += OnBuiltInPostRender;
         }
 
         private void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
             RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+            Camera.onPreCull -= OnBuiltInPreCull;
+            Camera.onPostRender -= OnBuiltInPostRender;
             if (m_Camera != null)
             {
                 m_Camera.ResetProjectionMatrix();
@@ -82,8 +84,38 @@ namespace AMD.FidelityFX.FSR3
 
         private void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
         {
+            ApplyJitterForCamera(cam);
+        }
+
+        private void OnEndCameraRendering(ScriptableRenderContext context, Camera cam)
+        {
+            RestoreCamera(cam);
+        }
+
+        private void OnBuiltInPreCull(Camera cam)
+        {
+            if (GraphicsSettings.currentRenderPipeline == null)
+                ApplyJitterForCamera(cam);
+        }
+
+        private void OnBuiltInPostRender(Camera cam)
+        {
+            if (GraphicsSettings.currentRenderPipeline == null)
+                RestoreCamera(cam);
+        }
+
+        internal void ApplyJitterForCamera(Camera cam)
+        {
             if (cam != m_Camera || cam.cameraType != CameraType.Game)
                 return;
+
+            // Sync quality mode with active backend if one is registered
+            var activeSettings = FSR3.ActiveBackend?.Settings;
+            if (activeSettings != null)
+            {
+                qualityMode = activeSettings.qualityMode;
+                customUpscaleRatio = activeSettings.customUpscaleRatio;
+            }
 
             // Detect large camera teleport (> 15m in one frame) and auto-reset temporal history
             if ((cam.transform.position - m_LastCameraPosition).sqrMagnitude > 225.0f ||
@@ -95,14 +127,6 @@ namespace AMD.FidelityFX.FSR3
             m_LastCameraRotation = cam.transform.rotation;
 
             float renderScale = FSR3Math.GetUrpRenderScale(qualityMode, customUpscaleRatio);
-            if (syncUrpRenderScale && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urpAsset)
-            {
-                if (!Mathf.Approximately(urpAsset.renderScale, renderScale))
-                {
-                    urpAsset.renderScale = renderScale;
-                }
-            }
-
             int displayW = Mathf.Max(1, cam.pixelWidth);
             int displayH = Mathf.Max(1, cam.pixelHeight);
             int renderW = Mathf.Max(1, Mathf.RoundToInt(displayW * renderScale));
@@ -123,7 +147,7 @@ namespace AMD.FidelityFX.FSR3
             Shader.SetGlobalFloat(s_MipBiasId, FSR3Math.GetRecommendedMipBias(renderW, displayW));
         }
 
-        private void OnEndCameraRendering(ScriptableRenderContext context, Camera cam)
+        internal void RestoreCamera(Camera cam)
         {
             if (cam == m_Camera && cam.cameraType == CameraType.Game)
             {

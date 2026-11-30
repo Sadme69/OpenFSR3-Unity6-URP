@@ -1,24 +1,27 @@
-# OpenFSR3 for Unity 6 URP (FSR 3.1.3 Upscaling + Frame Generation)
+# OpenFSR3 for Unity 6 — Built-in, URP & HDRP (FSR 3.1.3 + Frame Generation)
 
-An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD FidelityFX™ Super Resolution 3.1.3** (**Super Resolution Upscaling** + **Optical Flow Frame Generation**) natively into **Unity 6 Universal Render Pipeline (URP 17+) RenderGraph**.
+An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD FidelityFX™ Super Resolution 3.1.3** (**Super Resolution Upscaling** + **Optical Flow Frame Generation**) natively into **ALL Unity 6 Render Pipelines**:
+- **Universal Render Pipeline (URP 17+ RenderGraph)** via `FSR3RendererFeature`
+- **Built-in Render Pipeline (BiRP)** via `FSR3BuiltInCamera` (zero SRP dependencies!)
+- **High Definition Render Pipeline (HDRP 17+ CustomPass)** via `FSR3HDRPCustomPass`
 
 > **Independent Community Project:** Powered by AMD's open-source MIT-licensed [FidelityFX SDK v1.1.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK). Not affiliated with or endorsed by AMD or Unity Technologies.
 
 ---
 
 ## Features
-- **True Official AMD FSR 3.1.3 Upscaling (Direct3D 12):** Calls AMD's digitally signed `amd_fidelityfx_dx12.dll` directly on Unity's active `ID3D12GraphicsCommandList*` via `IUnityGraphicsD3D12v8` (`FfxFsr3UnityDX12.dll`).
-- **True AMD FSR 3.1.3 Frame Generation (Windows DX12 Standalone Builds):** Includes an open-source boot-time `dxgi.dll` SwapChain interposer (`Native~/src/FfxDxgiProxy.cpp`) that creates AMD's `FfxFrameInterpolationSwapChain` on Frame 0 and an automatic Unity Build Post-Processor (`FSR3BuildPostProcessor.cs`) that deploys it next to your `.exe`.
-- **Native Unity 6 URP RenderGraph (`RecordRenderGraph`):** Zero deprecated `Execute()` APIs, 4-slot lock-free parameter ring buffer, and zero per-frame GPU flushes.
-- **Cross-API Compute Shader Fallback:** Automatically falls back to a temporal Lanczos2 + AMD RCAS Compute Shader pipeline on Direct3D 11, Vulkan, and Metal.
+- **All Unity 6 Render Pipelines in One Package:** Conditional sub-assemblies (`versionDefines` / `defineConstraints`) automatically compile only the pipeline(s) installed in your project — zero missing-assembly errors in Built-in, URP, or HDRP.
+- **True Official AMD FSR 3.1.3 Upscaling (Direct3D 12):** Calls AMD's digitally signed `amd_fidelityfx_dx12.dll` directly on Unity's active `ID3D12GraphicsCommandList*` via `IUnityGraphicsD3D12v8` / `v7` (`FfxFsr3UnityDX12.dll`).
+- **True AMD FSR 3.1.3 Frame Generation (Windows DX12 Standalone Builds):** Includes an open-source boot-time `dxgi.dll` SwapChain interposer (`Native~/src/FfxDxgiProxy.cpp`) and an anti-cheat-safe Build Post-Processor (`FSR3BuildPostProcessor.cs`) that deploys it only when Frame Generation is enabled.
+- **Cross-API Compute Shader Fallback (DX11 / Vulkan / Metal / Legacy GPUs):** Automatically falls back to a temporal Lanczos2 + Auto Reactive Mask + HDR-safe AMD RCAS Compute Shader pipeline.
+- **Unified 1-Line Runtime C# API (`FSR3.*`):** Identical runtime API across Built-in, URP, and HDRP.
 - **Official AMD Quality Presets:** `NativeAA` (1.0×), `Quality` (1.5×), `Balanced` (1.7×), `Performance` (2.0×), `UltraPerformance` (3.0×), and `Custom` (1.0×–3.0×).
-- **Live Telemetry & Diagnostics:** Built-in Inspector telemetry showing actual render → display resolution, pixel savings, live FPS, AMD GPU dispatch count, and AMD's built-in FSR 3 debug overlay.
 
 ---
 
 ## Requirements
-- **Unity 6** (`6000.0+`, tested on `6000.3.18f1`) with **URP 17+** (RenderGraph enabled).
-- **Windows x64 + Direct3D 12** for the official AMD native SDK (`amd_fidelityfx_dx12.dll`) and Frame Generation.
+- **Unity 6** (`6000.0+`, tested on `6000.3.18f1`) — **Built-in**, **URP 17+**, or **HDRP 17+**.
+- **Windows x64 + Direct3D 12** for the official AMD native SDK (`amd_fidelityfx_dx12.dll`) and Frame Generation; **Direct3D 11 / Vulkan / Metal** supported via the built-in Compute Shader pipeline.
 
 ---
 
@@ -35,18 +38,20 @@ An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD Fidel
 
 ---
 
-## Quick Setup (3 Steps)
+## Quick Setup (All 3 Unity 6 Render Pipelines)
 
-1. **Switch Graphics API to Direct3D 12:**
-   - Go to **Edit → Project Settings → Player → Windows → Other Settings**.
-   - Uncheck *Auto Graphics API for Windows* and place **Direct3D12** at the top of the list.
-2. **Add the Renderer Feature:**
-   - Select your URP Renderer Asset (e.g., `PC_Renderer.asset`) → **Add Renderer Feature → FSR3 Renderer Feature**.
-   - Recommended Camera/URP settings:
-     - Main Camera → **Anti-aliasing: None** (FSR 3 replaces TAA) and uncheck **Allow Dynamic Resolution**.
-     - URP Asset → **Anti Aliasing (MSAA): Disabled**, **Upscaling Filter: Auto / Linear**.
-3. **Add Camera Jitter:**
-   - Click **Tools → AMD FidelityFX FSR 3 → Setup Main Camera**.
+1. **Switch Graphics API to Direct3D 12** *(for official AMD Native SDK + Frame Gen; DX11/Vulkan/Metal automatically use Compute Fallback)*:
+   - Go to **Edit → Project Settings → Player → Windows → Other Settings**, uncheck *Auto Graphics API for Windows*, and place **Direct3D12** at the top.
+2. **Choose your Pipeline:**
+   - **URP 17+ (RenderGraph):**
+     - Select your URP Renderer Asset (e.g., `PC_Renderer.asset`) → **Add Renderer Feature → FSR3 Renderer Feature**.
+     - Disable Camera Anti-aliasing (FSR 3 replaces TAA) and URP MSAA.
+     - Click **Tools → AMD FidelityFX FSR 3 → Setup Main Camera (Auto-Detect Pipeline)**.
+   - **Built-in Render Pipeline (BiRP):**
+     - Click **Tools → AMD FidelityFX FSR 3 → Setup Main Camera (Auto-Detect Pipeline)** — automatically attaches `FSR3BuiltInCamera` + `FSR3CameraJitter` and links all 3 Compute Shaders.
+   - **HDRP 17+ (CustomPass):**
+     - Click **Tools → AMD FidelityFX FSR 3 → Setup Main Camera (Auto-Detect Pipeline)** to attach `FSR3CameraJitter`.
+     - Create a **Custom Pass Volume** (`Is Global = true`, `Injection Point = BeforePostProcess`) and add **`FSR3HDRPCustomPass`**.
 
 ---
 

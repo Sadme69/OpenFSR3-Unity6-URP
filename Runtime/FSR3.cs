@@ -3,14 +3,43 @@ using UnityEngine;
 namespace AMD.FidelityFX.FSR3
 {
     /// <summary>
+    /// Pipeline-agnostic interface implemented by Built-in (FSR3BuiltInCamera),
+    /// URP (FSR3RendererFeature), and HDRP (FSR3HDRPCustomPass) backends.
+    /// </summary>
+    public interface IFSR3Backend
+    {
+        FSR3Settings Settings { get; }
+        string PipelineName { get; }
+        float LiveFps { get; }
+        float LiveFrameTimeMs { get; }
+        Vector2Int LastRenderSize { get; }
+        Vector2Int LastDisplaySize { get; }
+        void ResetTemporalHistory();
+    }
+
+    /// <summary>
     /// Simple 1-line runtime API for controlling OpenFSR3 from in-game Graphics Settings menus.
+    /// Works across ALL Unity 6 Render Pipelines: Built-in, URP (RenderGraph), and HDRP.
     /// Example: FSR3.SetQualityMode(FSR3QualityMode.Balanced);
     /// </summary>
     public static class FSR3
     {
-        public static FSR3RendererFeature ActiveFeature => FSR3RendererFeature.ActiveInstance;
+        public static IFSR3Backend ActiveBackend { get; private set; }
 
-        public static bool IsAvailable => ActiveFeature != null;
+        public static void RegisterBackend(IFSR3Backend backend)
+        {
+            if (backend != null)
+                ActiveBackend = backend;
+        }
+
+        public static void UnregisterBackend(IFSR3Backend backend)
+        {
+            if (ActiveBackend == backend)
+                ActiveBackend = null;
+        }
+
+        public static bool IsAvailable => ActiveBackend != null;
+        public static string ActivePipelineName => ActiveBackend != null ? ActiveBackend.PipelineName : "None";
         public static bool IsNativeDX12Active => FfxFsr3Native.TryIsNativeReady(out _);
         public static bool IsFrameGenActive
         {
@@ -21,58 +50,58 @@ namespace AMD.FidelityFX.FSR3
             }
         }
 
-        public static float LiveFps => ActiveFeature != null ? ActiveFeature.LiveFps : 0f;
-        public static float LiveFrameTimeMs => ActiveFeature != null ? ActiveFeature.LiveFrameTimeMs : 0f;
-        public static Vector2Int LastRenderSize => ActiveFeature != null ? ActiveFeature.LastRenderSize : Vector2Int.zero;
-        public static Vector2Int LastDisplaySize => ActiveFeature != null ? ActiveFeature.LastDisplaySize : Vector2Int.zero;
+        public static float LiveFps => ActiveBackend != null ? ActiveBackend.LiveFps : 0f;
+        public static float LiveFrameTimeMs => ActiveBackend != null ? ActiveBackend.LiveFrameTimeMs : 0f;
+        public static Vector2Int LastRenderSize => ActiveBackend != null ? ActiveBackend.LastRenderSize : Vector2Int.zero;
+        public static Vector2Int LastDisplaySize => ActiveBackend != null ? ActiveBackend.LastDisplaySize : Vector2Int.zero;
 
         public static FSR3QualityMode GetQualityMode()
         {
-            return ActiveFeature != null ? ActiveFeature.settings.qualityMode : FSR3QualityMode.Quality;
+            return ActiveBackend?.Settings != null ? ActiveBackend.Settings.qualityMode : FSR3QualityMode.Quality;
         }
 
         public static void SetQualityMode(FSR3QualityMode mode, float customUpscaleRatio = 1.5f)
         {
-            var feature = ActiveFeature;
-            if (feature == null) return;
+            var backend = ActiveBackend;
+            if (backend?.Settings == null) return;
 
-            feature.settings.qualityMode = mode;
-            feature.settings.customUpscaleRatio = Mathf.Clamp(customUpscaleRatio, 1.0f, 3.0f);
-            feature.ResetTemporalHistory();
+            backend.Settings.qualityMode = mode;
+            backend.Settings.customUpscaleRatio = Mathf.Clamp(customUpscaleRatio, 1.0f, 3.0f);
+            backend.ResetTemporalHistory();
         }
 
         public static void SetSharpness(float sharpness01)
         {
-            var feature = ActiveFeature;
-            if (feature == null) return;
-            feature.settings.sharpness = Mathf.Clamp01(sharpness01);
+            var backend = ActiveBackend;
+            if (backend?.Settings == null) return;
+            backend.Settings.sharpness = Mathf.Clamp01(sharpness01);
         }
 
         public static void SetRCAS(bool enabled)
         {
-            var feature = ActiveFeature;
-            if (feature == null) return;
-            feature.settings.enableRCAS = enabled;
+            var backend = ActiveBackend;
+            if (backend?.Settings == null) return;
+            backend.Settings.enableRCAS = enabled;
         }
 
         public static void SetFrameGeneration(bool enabled)
         {
-            var feature = ActiveFeature;
-            if (feature == null) return;
-            feature.settings.enableFrameGeneration = enabled;
+            var backend = ActiveBackend;
+            if (backend?.Settings == null) return;
+            backend.Settings.enableFrameGeneration = enabled;
         }
 
         public static void SetAutoReactiveMask(bool enabled, float scale = 0.5f)
         {
-            var feature = ActiveFeature;
-            if (feature == null) return;
-            feature.settings.enableAutoReactiveMask = enabled;
-            feature.settings.reactiveScale = Mathf.Clamp(scale, 0.0f, 2.0f);
+            var backend = ActiveBackend;
+            if (backend?.Settings == null) return;
+            backend.Settings.enableAutoReactiveMask = enabled;
+            backend.Settings.reactiveScale = Mathf.Clamp(scale, 0.0f, 2.0f);
         }
 
         public static void ResetHistory()
         {
-            ActiveFeature?.ResetTemporalHistory();
+            ActiveBackend?.ResetTemporalHistory();
         }
     }
 }

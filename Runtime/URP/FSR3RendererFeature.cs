@@ -8,9 +8,9 @@ namespace AMD.FidelityFX.FSR3
     /// URP ScriptableRendererFeature for AMD FidelityFX FSR 3 in Unity 6 (6000.3.18f1).
     /// Add this feature to your Universal Renderer Data asset (e.g. PC_Renderer).
     /// </summary>
-    public class FSR3RendererFeature : ScriptableRendererFeature
+    public class FSR3RendererFeature : ScriptableRendererFeature, IFSR3Backend
     {
-        /// <summary>Most recently created active FSR3RendererFeature instance (used by static FSR3 API).</summary>
+        /// <summary>Most recently created active FSR3RendererFeature instance.</summary>
         public static FSR3RendererFeature ActiveInstance { get; private set; }
 
         public FSR3Settings settings = new FSR3Settings();
@@ -22,6 +22,8 @@ namespace AMD.FidelityFX.FSR3
 
         private FSR3RenderPass m_RenderPass;
 
+        public FSR3Settings Settings => settings;
+        public string PipelineName => "URP (RenderGraph)";
         public Vector2Int LastRenderSize => m_RenderPass != null ? m_RenderPass.LastRenderSize : Vector2Int.zero;
         public Vector2Int LastDisplaySize => m_RenderPass != null ? m_RenderPass.LastDisplaySize : Vector2Int.zero;
         public float LiveFps => m_RenderPass != null ? m_RenderPass.SmoothedFps : 0f;
@@ -30,6 +32,7 @@ namespace AMD.FidelityFX.FSR3
         public override void Create()
         {
             ActiveInstance = this;
+            FSR3.RegisterBackend(this);
             m_RenderPass?.Dispose();
             m_RenderPass = new FSR3RenderPass(
                 settings,
@@ -68,6 +71,7 @@ namespace AMD.FidelityFX.FSR3
         {
             if (ActiveInstance == this)
                 ActiveInstance = null;
+            FSR3.UnregisterBackend(this);
             m_RenderPass?.Dispose();
             m_RenderPass = null;
         }

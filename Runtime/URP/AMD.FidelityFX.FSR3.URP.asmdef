@@ -1,0 +1,26 @@
+{
+  "name": "AMD.FidelityFX.FSR3.URP",
+  "rootNamespace": "AMD.FidelityFX.FSR3",
+  "references": [
+    "AMD.FidelityFX.FSR3.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "OPENFSR3_URP"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "17.0.0",
+      "define": "OPENFSR3_URP"
+    }
+  ],
+  "noEngineReferences": false
+}
