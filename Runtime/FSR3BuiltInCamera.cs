@@ -197,8 +197,18 @@ namespace AMD.FidelityFX.FSR3
 
             EnsureRenderTextures(renderW, renderH, displayW, displayH);
 
+            // Drive jitter with exact pre-redirect dimensions (prevents double-downscaled jitter)
+            if (m_Jitter != null)
+                m_Jitter.ApplyJitterWithExplicitSize(m_Camera, renderW, renderH, displayW, displayH);
+
             m_Camera.targetTexture = m_LowResColor;
             m_RedirectedTarget = true;
+        }
+
+        private void OnPostRender()
+        {
+            // Safety net: ensure camera targetTexture is restored even if OnRenderImage is skipped
+            RestoreTargetTexture();
         }
 
         private void OnRenderImage(RenderTexture source, RenderTexture destination)

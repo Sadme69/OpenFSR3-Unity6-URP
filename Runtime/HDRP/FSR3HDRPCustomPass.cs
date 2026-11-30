@@ -23,6 +23,9 @@ namespace AMD.FidelityFX.FSR3
         public ComputeShader temporalAccumulateShader;
         public ComputeShader rcasShader;
 
+        private RTHandle m_InputColor2D;
+        private RTHandle m_InputDepth2D;
+        private RTHandle m_InputMotion2D;
         private RTHandle m_UpscaledOutput;
         private RTHandle m_UpscaledDepth;
         private RTHandle m_HistoryColor;
@@ -118,7 +121,26 @@ namespace AMD.FidelityFX.FSR3
             float dtMs = Mathf.Clamp(Time.unscaledDeltaTime * 1000.0f, 0.1f, 250.0f);
             LiveFrameTimeMs = LiveFrameTimeMs <= 0.01f ? dtMs : Mathf.Lerp(LiveFrameTimeMs, dtMs, 0.08f);
 
-            EnsureBuffers(renderW, renderH, displayW, displayH);
+            GraphicsFormat srcColorFmt = (ctx.cameraColorBuffer.rt != null && ctx.cameraColorBuffer.rt.graphicsFormat != GraphicsFormat.None)
+                ? ctx.cameraColorBuffer.rt.graphicsFormat
+                : GraphicsFormat.R16G16B16A16_SFloat;
+            GraphicsFormat srcMvFmt = (ctx.cameraMotionVectorsBuffer.rt != null && ctx.cameraMotionVectorsBuffer.rt.graphicsFormat != GraphicsFormat.None)
+                ? ctx.cameraMotionVectorsBuffer.rt.graphicsFormat
+                : GraphicsFormat.R16G16_SFloat;
+
+            EnsureBuffers(renderW, renderH, displayW, displayH, srcColorFmt, srcMvFmt);
+
+            // Copy exact (renderW x renderH) sub-rect from slice 0 into format-matched flat Tex2D buffers
+            // (avoids Tex2DArray vs Tex2D dimension mismatches and RTHandle over-allocation scaling bugs).
+            if (ctx.cameraColorBuffer.rt != null && ctx.cameraMotionVectorsBuffer.rt != null)
+            {
+                int cw = Mathf.Min(renderW, ctx.cameraColorBuffer.rt.width);
+                int ch = Mathf.Min(renderH, ctx.cameraColorBuffer.rt.height);
+                ctx.cmd.CopyTexture(ctx.cameraColorBuffer, 0, 0, 0, 0, cw, ch, m_InputColor2D, 0, 0, 0, 0);
+                int mw = Mathf.Min(renderW, ctx.cameraMotionVectorsBuffer.rt.width);
+                int mh = Mathf.Min(renderH, ctx.cameraMotionVectorsBuffer.rt.height);
+                ctx.cmd.CopyTexture(ctx.cameraMotionVectorsBuffer, 0, 0, 0, 0, mw, mh, m_InputMotion2D, 0, 0, 0, 0);
+            }
 
             Vector2 jitterOffset = Vector2.zero;
             bool resetHistory = !m_HistoryInitialized;
@@ -137,8 +159,9 @@ namespace AMD.FidelityFX.FSR3
                 FfxFsr3Native.TryIsNativeReady(out _) &&
                 ctx.cameraColorBuffer.rt != null &&
                 ctx.cameraColorBuffer.rt.antiAliasing <= 1 &&
-                ctx.cameraDepthBuffer.rt != null &&
-                ctx.cameraMotionVectorsBuffer.rt != null &&
+                m_InputColor2D.rt != null &&
+                m_InputDepth2D.rt != null &&
+                m_InputMotion2D.rt != null &&
                 m_UpscaledOutput.rt != null)
             {
                 EnsureRingBuffers();
@@ -146,9 +169,9 @@ namespace AMD.FidelityFX.FSR3
                 m_RingIndex = (m_RingIndex + 1) % ParamRingSize;
                 m_FgFrameId++;
 
-                IntPtr colorPtr = ctx.cameraColorBuffer.rt.GetNativeTexturePtr();
-                IntPtr depthPtr = ctx.cameraDepthBuffer.rt.GetNativeTexturePtr();
-                IntPtr mvPtr    = ctx.cameraMotionVectorsBuffer.rt.GetNativeTexturePtr();
+                IntPtr colorPtr = m_InputColor2D.rt.GetNativeTexturePtr();
+                IntPtr depthPtr = ctx.cameraDepthBuffer.rt != null ? ctx.cameraDepthBuffer.rt.GetNativeTexturePtr() : IntPtr.Zero;
+                IntPtr mvPtr    = m_InputMotion2D.rt.GetNativeTexturePtr();
                 IntPtr outPtr   = m_UpscaledOutput.rt.GetNativeTexturePtr();
 
                 if (colorPtr != IntPtr.Zero && depthPtr != IntPtr.Zero && mvPtr != IntPtr.Zero && outPtr != IntPtr.Zero)
@@ -246,10 +269,10 @@ namespace AMD.FidelityFX.FSR3
             cmd.SetComputeFloatParam(prepareInputsShader, s_ReactiveBinaryValueId, settings.reactiveBinaryValue);
             cmd.SetComputeIntParam(prepareInputsShader, s_UseAutoReactiveId, 0);
             cmd.SetComputeIntParam(prepareInputsShader, s_ReversedZId, SystemInfo.usesReversedZBuffer ? 1 : 0);
-            cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputColorId, ctx.cameraColorBuffer);
-            cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputOpaqueColorId, ctx.cameraColorBuffer);
+            cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputColorId, m_InputColor2D);
+            cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputOpaqueColorId, m_InputColor2D);
             cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputDepthId, ctx.cameraDepthBuffer);
-            cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputMotionVectorsId, ctx.cameraMotionVectorsBuffer);
+            cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_InputMotionVectorsId, m_InputMotion2D);
             cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_DilatedMotionId, m_DilatedMotion);
             cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_DilatedDepthId, m_DilatedDepth);
             cmd.SetComputeTextureParam(prepareInputsShader, m_PrepareKernel, s_ReactiveMaskId, m_ReactiveMask);
@@ -261,7 +284,7 @@ namespace AMD.FidelityFX.FSR3
             cmd.SetComputeFloatParam(temporalAccumulateShader, s_ResetHistoryId, resetHistory ? 1.0f : 0.0f);
             cmd.SetComputeFloatParam(temporalAccumulateShader, s_MaxAccumulationId, settings.maxTemporalAccumulation);
             cmd.SetComputeIntParam(temporalAccumulateShader, s_DebugViewId, (int)settings.debugView);
-            cmd.SetComputeTextureParam(temporalAccumulateShader, m_AccumulateKernel, s_InputColorId, ctx.cameraColorBuffer);
+            cmd.SetComputeTextureParam(temporalAccumulateShader, m_AccumulateKernel, s_InputColorId, m_InputColor2D);
             cmd.SetComputeTextureParam(temporalAccumulateShader, m_AccumulateKernel, s_DilatedMotionId, m_DilatedMotion);
             cmd.SetComputeTextureParam(temporalAccumulateShader, m_AccumulateKernel, s_DilatedDepthId, m_DilatedDepth);
             cmd.SetComputeTextureParam(temporalAccumulateShader, m_AccumulateKernel, s_ReactiveMaskId, m_ReactiveMask);
@@ -333,11 +356,15 @@ namespace AMD.FidelityFX.FSR3
             }
         }
 
-        private void EnsureBuffers(int renderW, int renderH, int displayW, int displayH)
+        private GraphicsFormat m_AllocColorFmt;
+        private GraphicsFormat m_AllocMvFmt;
+
+        private void EnsureBuffers(int renderW, int renderH, int displayW, int displayH, GraphicsFormat srcColorFmt, GraphicsFormat srcMvFmt)
         {
             if (m_UpscaledOutput != null &&
                 m_AllocRenderW == renderW && m_AllocRenderH == renderH &&
-                m_AllocDisplayW == displayW && m_AllocDisplayH == displayH)
+                m_AllocDisplayW == displayW && m_AllocDisplayH == displayH &&
+                m_AllocColorFmt == srcColorFmt && m_AllocMvFmt == srcMvFmt)
                 return;
 
             ReleaseBuffers();
@@ -345,21 +372,29 @@ namespace AMD.FidelityFX.FSR3
             m_AllocRenderH = renderH;
             m_AllocDisplayW = displayW;
             m_AllocDisplayH = displayH;
+            m_AllocColorFmt = srcColorFmt;
+            m_AllocMvFmt = srcMvFmt;
             m_HistoryInitialized = false;
 
-            GraphicsFormat colorFmt = GraphicsFormat.R16G16B16A16_SFloat;
+            GraphicsFormat uavColorFmt = GraphicsFormat.R16G16B16A16_SFloat;
+            m_InputColor2D   = RTHandles.Alloc(renderW, renderH, colorFormat: srcColorFmt, enableRandomWrite: false, name: "_FSR3_HDRP_InputColor2D");
+            m_InputDepth2D   = RTHandles.Alloc(renderW, renderH, colorFormat: GraphicsFormat.R32_SFloat, enableRandomWrite: false, name: "_FSR3_HDRP_InputDepth2D");
+            m_InputMotion2D  = RTHandles.Alloc(renderW, renderH, colorFormat: srcMvFmt, enableRandomWrite: false, name: "_FSR3_HDRP_InputMotion2D");
             m_DilatedMotion  = RTHandles.Alloc(renderW, renderH, colorFormat: GraphicsFormat.R16G16_SFloat, enableRandomWrite: true, name: "_FSR3_HDRP_DilatedMV");
             m_DilatedDepth   = RTHandles.Alloc(renderW, renderH, colorFormat: GraphicsFormat.R32_SFloat, enableRandomWrite: true, name: "_FSR3_HDRP_DilatedDepth");
             m_ReactiveMask   = RTHandles.Alloc(renderW, renderH, colorFormat: GraphicsFormat.R8_UNorm, enableRandomWrite: true, name: "_FSR3_HDRP_Reactive");
-            m_UpscaledOutput = RTHandles.Alloc(displayW, displayH, colorFormat: colorFmt, enableRandomWrite: true, name: "_FSR3_HDRP_Upscaled");
+            m_UpscaledOutput = RTHandles.Alloc(displayW, displayH, colorFormat: uavColorFmt, enableRandomWrite: true, name: "_FSR3_HDRP_Upscaled");
             m_UpscaledDepth  = RTHandles.Alloc(displayW, displayH, colorFormat: GraphicsFormat.R32_SFloat, enableRandomWrite: true, name: "_FSR3_HDRP_UpscaledDepth");
-            m_HistoryColor   = RTHandles.Alloc(displayW, displayH, colorFormat: colorFmt, enableRandomWrite: true, name: "_FSR3_HDRP_HistoryColor");
+            m_HistoryColor   = RTHandles.Alloc(displayW, displayH, colorFormat: uavColorFmt, enableRandomWrite: true, name: "_FSR3_HDRP_HistoryColor");
             m_HistoryDepth   = RTHandles.Alloc(displayW, displayH, colorFormat: GraphicsFormat.R32_SFloat, enableRandomWrite: true, name: "_FSR3_HDRP_HistoryDepth");
-            m_RcasOutput     = RTHandles.Alloc(displayW, displayH, colorFormat: colorFmt, enableRandomWrite: true, name: "_FSR3_HDRP_RCAS");
+            m_RcasOutput     = RTHandles.Alloc(displayW, displayH, colorFormat: uavColorFmt, enableRandomWrite: true, name: "_FSR3_HDRP_RCAS");
         }
 
         private void ReleaseBuffers()
         {
+            m_InputColor2D?.Release();   m_InputColor2D = null;
+            m_InputDepth2D?.Release();   m_InputDepth2D = null;
+            m_InputMotion2D?.Release();  m_InputMotion2D = null;
             m_DilatedMotion?.Release();  m_DilatedMotion = null;
             m_DilatedDepth?.Release();   m_DilatedDepth = null;
             m_ReactiveMask?.Release();   m_ReactiveMask = null;

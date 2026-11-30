@@ -94,8 +94,14 @@ namespace AMD.FidelityFX.FSR3
 
         private void OnBuiltInPreCull(Camera cam)
         {
-            if (GraphicsSettings.currentRenderPipeline == null)
+            // When FSR3BuiltInCamera is attached, it drives ApplyJitterWithExplicitSize()
+            // with exact pre-redirect display & render dimensions (avoids double-downscaling).
+            if (GraphicsSettings.currentRenderPipeline == null &&
+                cam == m_Camera &&
+                cam.GetComponent<FSR3BuiltInCamera>() == null)
+            {
                 ApplyJitterForCamera(cam);
+            }
         }
 
         private void OnBuiltInPostRender(Camera cam)
@@ -109,13 +115,26 @@ namespace AMD.FidelityFX.FSR3
             if (cam != m_Camera || cam.cameraType != CameraType.Game)
                 return;
 
-            // Sync quality mode with active backend if one is registered
             var activeSettings = FSR3.ActiveBackend?.Settings;
             if (activeSettings != null)
             {
                 qualityMode = activeSettings.qualityMode;
                 customUpscaleRatio = activeSettings.customUpscaleRatio;
             }
+
+            float renderScale = FSR3Math.GetUrpRenderScale(qualityMode, customUpscaleRatio);
+            int displayW = Mathf.Max(1, cam.pixelWidth);
+            int displayH = Mathf.Max(1, cam.pixelHeight);
+            int renderW = Mathf.Max(1, Mathf.RoundToInt(displayW * renderScale));
+            int renderH = Mathf.Max(1, Mathf.RoundToInt(displayH * renderScale));
+
+            ApplyJitterWithExplicitSize(cam, renderW, renderH, displayW, displayH);
+        }
+
+        internal void ApplyJitterWithExplicitSize(Camera cam, int renderW, int renderH, int displayW, int displayH)
+        {
+            if (cam != m_Camera || cam.cameraType != CameraType.Game)
+                return;
 
             // Detect large camera teleport (> 15m in one frame) and auto-reset temporal history
             if ((cam.transform.position - m_LastCameraPosition).sqrMagnitude > 225.0f ||
@@ -126,11 +145,9 @@ namespace AMD.FidelityFX.FSR3
             m_LastCameraPosition = cam.transform.position;
             m_LastCameraRotation = cam.transform.rotation;
 
-            float renderScale = FSR3Math.GetUrpRenderScale(qualityMode, customUpscaleRatio);
-            int displayW = Mathf.Max(1, cam.pixelWidth);
-            int displayH = Mathf.Max(1, cam.pixelHeight);
-            int renderW = Mathf.Max(1, Mathf.RoundToInt(displayW * renderScale));
-            int renderH = Mathf.Max(1, Mathf.RoundToInt(displayH * renderScale));
+            renderW = Mathf.Max(1, renderW);
+            renderH = Mathf.Max(1, renderH);
+            displayW = Mathf.Max(renderW, displayW);
 
             int phaseCount = FSR3Math.GetJitterPhaseCount(renderW, displayW);
             m_CurrentJitterPixels = FSR3Math.GetJitterOffset(m_FrameIndex, phaseCount);

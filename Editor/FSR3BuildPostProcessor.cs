@@ -68,16 +68,18 @@ namespace AMD.FidelityFX.FSR3.Editor
                     return true;
             }
 
-            // 3. Check scene/prefab YAML assets for enableFrameGeneration: 1 (covers unloaded Built-in & HDRP scenes)
+            // 3. Stream scene YAML line-by-line (avoids OOM on large 500MB+ .unity scene files)
             foreach (var scene in EditorBuildSettings.scenes)
             {
                 if (!scene.enabled || string.IsNullOrEmpty(scene.path) || !File.Exists(scene.path))
                     continue;
                 try
                 {
-                    string text = File.ReadAllText(scene.path);
-                    if (text.Contains("enableFrameGeneration: 1"))
-                        return true;
+                    foreach (string line in File.ReadLines(scene.path))
+                    {
+                        if (line.Contains("enableFrameGeneration: 1"))
+                            return true;
+                    }
                 }
                 catch { }
             }
