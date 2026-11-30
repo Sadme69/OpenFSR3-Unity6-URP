@@ -301,11 +301,14 @@ namespace AMD.FidelityFX.FSR3
                 ? srcDesc.colorFormat
                 : GraphicsFormat.R16G16B16A16_SFloat;
 
-            // D3D12 forbids UAV (enableRandomWrite = true) on _SRGB formats (e.g., when URP HDR is disabled).
-            // Use linear R8G8B8A8_UNorm for the UAV output target to prevent crashes across AMD/NVIDIA/Intel.
-            GraphicsFormat uavColorFormat = GraphicsFormatUtility.IsSRGBFormat(colorFormat)
-                ? GraphicsFormat.R8G8B8A8_UNorm
-                : colorFormat;
+            // D3D12/DX11/Vulkan forbid UAV (LoadStore / enableRandomWrite) on _SRGB formats and some
+            // GPUs forbid UAV on B10G11R11_UFloatPack32 (32-bit HDR). Fall back to linear R16G16B16A16_SFloat
+            // whenever the source format is sRGB or lacks LoadStore UAV support on the active GPU.
+            GraphicsFormat uavColorFormat =
+                (!GraphicsFormatUtility.IsSRGBFormat(colorFormat) &&
+                 SystemInfo.IsFormatSupported(colorFormat, GraphicsFormatUsage.LoadStore))
+                ? colorFormat
+                : GraphicsFormat.R16G16B16A16_SFloat;
 
             // Read jitter & reset state from FSR3CameraJitter if attached
             Vector2 jitterOffset = Vector2.zero;

@@ -8,6 +8,7 @@ Texture2D<float4> _InputColor;
 Texture2D<float4> _InputOpaqueColor;
 Texture2D<float>  _InputDepth;
 Texture2D<float2> _InputMotionVectors;
+SamplerState sampler_LinearClamp;
 
 RWTexture2D<float2> _DilatedMotionVectors;
 RWTexture2D<float>  _DilatedDepth;
@@ -65,10 +66,12 @@ void CSPrepareInputs(uint3 id : SV_DispatchThreadID)
     float reactive = saturate(maxLumaDiff * _ReactiveScale * 0.5);
 
     // Optional Auto Reactive Mask (opaque vs pre-upscale diff — eliminates ghosting on particles/water/glass on DX11/Vulkan/Metal)
+    // Uses UV sampling so URP's Opaque Downsampling (None / 2x / 4x) never reads out of bounds.
     if (_UseAutoReactive != 0)
     {
+        float2 uv = (float2(px) + 0.5) / float2(_RenderSize);
         float3 cPre = max(_InputColor[px].rgb, 0.0);
-        float3 cOpq = max(_InputOpaqueColor[px].rgb, 0.0);
+        float3 cOpq = max(_InputOpaqueColor.SampleLevel(sampler_LinearClamp, uv, 0).rgb, 0.0);
         cPre /= (1.0 + max(cPre.r, max(cPre.g, cPre.b)));
         cOpq /= (1.0 + max(cOpq.r, max(cOpq.g, cOpq.b)));
         float3 diff = abs(cPre - cOpq);
