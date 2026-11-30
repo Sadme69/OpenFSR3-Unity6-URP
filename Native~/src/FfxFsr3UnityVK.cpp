@@ -151,7 +151,21 @@ namespace
         g_ffxQuery          = reinterpret_cast<PfnFfxQuery>(GetProcAddress(g_AmdVkModule, "ffxQuery"));
         g_ffxDispatch       = reinterpret_cast<PfnFfxDispatch>(GetProcAddress(g_AmdVkModule, "ffxDispatch"));
 #else
-        g_AmdVkModule = dlopen("libamd_fidelityfx_vk.so", RTLD_NOW | RTLD_LOCAL);
+        // Resolve absolute path relative to this plugin's .so directory first (prevents CWE-427 LD_LIBRARY_PATH hijacking)
+        Dl_info dlInfo{};
+        if (dladdr(reinterpret_cast<void*>(&LoadAmdVulkanDll), &dlInfo) != 0 && dlInfo.dli_fname)
+        {
+            char soPath[1024] = {};
+            std::strncpy(soPath, dlInfo.dli_fname, sizeof(soPath) - 1);
+            char* slash = std::strrchr(soPath, '/');
+            if (slash && static_cast<size_t>((slash + 1) - soPath) + 26 < sizeof(soPath))
+            {
+                std::strcpy(slash + 1, "libamd_fidelityfx_vk.so");
+                g_AmdVkModule = dlopen(soPath, RTLD_NOW | RTLD_LOCAL);
+            }
+        }
+        if (!g_AmdVkModule)
+            g_AmdVkModule = dlopen("libamd_fidelityfx_vk.so", RTLD_NOW | RTLD_LOCAL);
         if (!g_AmdVkModule) { g_Status = kVkStatusAmdDllMissing; return false; }
 
         g_ffxCreateContext  = reinterpret_cast<PfnFfxCreateContext>(dlsym(g_AmdVkModule, "ffxCreateContext"));
@@ -408,8 +422,28 @@ namespace
                     cfg.flags                  = 0;
                     g_Vulkan->ConfigureEvent(kEventUpscaleDispatch, &cfg);
 
-                    if (LoadAmdVulkanDll())
+                    UnityVulkanInstance vk = g_Vulkan->Instance();
+                    bool vkSupported = false;
+                    if (vk.instance && vk.physicalDevice && vk.getInstanceProcAddr)
+                    {
+                        auto pfnGetProps = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(
+                            vk.getInstanceProcAddr(vk.instance, "vkGetPhysicalDeviceProperties"));
+                        if (pfnGetProps)
+                        {
+                            VkPhysicalDeviceProperties props{};
+                            pfnGetProps(vk.physicalDevice, &props);
+                            vkSupported = props.apiVersion >= VK_API_VERSION_1_1;
+                        }
+                    }
+
+                    if (!vkSupported)
+                    {
+                        g_Status = kVkStatusContextCreateFailed;
+                    }
+                    else if (LoadAmdVulkanDll())
+                    {
                         g_Status = kVkStatusReadyUpscaleOnly;
+                    }
                 }
             }
             else

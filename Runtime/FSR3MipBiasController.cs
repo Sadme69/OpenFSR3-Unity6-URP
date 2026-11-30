@@ -82,7 +82,7 @@ namespace AMD.FidelityFX.FSR3
                 return;
 
             float targetBias = ComputeTargetMipBias();
-            bool biasChanged = float.IsNaN(m_LastAppliedBias) || Mathf.Abs(targetBias - m_LastAppliedBias) > 0.01f;
+            bool biasChanged = float.IsNaN(m_LastAppliedBias) || Mathf.Abs(targetBias - m_LastAppliedBias) > 0.04f;
             bool shouldRescan = rescanIntervalSeconds > 0.01f && Time.unscaledTime >= m_NextScanTime;
 
             if (shouldRescan)
@@ -135,8 +135,10 @@ namespace AMD.FidelityFX.FSR3
                 if (tex == null || tex.mipmapCount <= 1)
                     continue;
 
-                // Skip internal engine/editor/font/hide-and-dont-save textures
+                // Skip internal engine/editor/font textures, point-filtered pixel art/LUTs, and small icons
                 if ((tex.hideFlags & HideFlags.HideAndDontSave) != 0)
+                    continue;
+                if (tex.filterMode == FilterMode.Point || tex.width < 64 || tex.height < 64)
                     continue;
 
                 int id = tex.GetInstanceID();
