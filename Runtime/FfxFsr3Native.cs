@@ -191,29 +191,47 @@ namespace AMD.FidelityFX.FSR3
             catch { return 0; }
         }
 
+        private static readonly StringBuilder s_VersionBuf = new StringBuilder(64);
+        private static string s_CachedUpscalerVersion;
+        private static string s_CachedFgVersion;
+
         public static string GetActiveUpscalerVersion()
         {
+            if (!string.IsNullOrEmpty(s_CachedUpscalerVersion) && s_CachedUpscalerVersion != "SDK 2.x")
+                return s_CachedUpscalerVersion;
             try
             {
-                var sb = new StringBuilder(64);
+                s_VersionBuf.Clear();
                 if (UnityEngine.SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan)
-                    FfxUnityVK_GetUpscalerVersion(sb, sb.Capacity);
+                    FfxUnityVK_GetUpscalerVersion(s_VersionBuf, s_VersionBuf.Capacity);
                 else
-                    FfxUnity_GetUpscalerVersion(sb, sb.Capacity);
-                return sb.Length > 0 ? sb.ToString() : "Compute";
+                    FfxUnity_GetUpscalerVersion(s_VersionBuf, s_VersionBuf.Capacity);
+                if (s_VersionBuf.Length > 0)
+                {
+                    s_CachedUpscalerVersion = s_VersionBuf.ToString();
+                    return s_CachedUpscalerVersion;
+                }
+                return "Compute";
             }
             catch { return "Compute"; }
         }
 
         public static string GetActiveFrameGenVersion()
         {
+            if (!string.IsNullOrEmpty(s_CachedFgVersion) && s_CachedFgVersion != "SDK 2.x")
+                return s_CachedFgVersion;
             try
             {
                 if (UnityEngine.SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Direct3D12)
                     return "Inactive";
-                var sb = new StringBuilder(64);
-                FfxUnity_GetFrameGenVersion(sb, sb.Capacity);
-                return sb.Length > 0 ? sb.ToString() : "Inactive";
+                s_VersionBuf.Clear();
+                FfxUnity_GetFrameGenVersion(s_VersionBuf, s_VersionBuf.Capacity);
+                if (s_VersionBuf.Length > 0)
+                {
+                    s_CachedFgVersion = s_VersionBuf.ToString();
+                    return s_CachedFgVersion;
+                }
+                return "Inactive";
             }
             catch { return "Inactive"; }
         }

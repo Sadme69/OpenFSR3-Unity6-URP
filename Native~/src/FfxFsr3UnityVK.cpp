@@ -105,6 +105,7 @@ namespace
     char                  g_UpscaleVersionName[64] = {};
     std::mutex            g_Mutex;
     std::mutex            g_DllLoadMutex;
+    std::mutex            g_VersionMutex;
 
     bool LoadAmdVulkanDll()
     {
@@ -115,19 +116,22 @@ namespace
 #ifdef _WIN32
         auto tryLoadFromDir = [](const wchar_t* dirWithSlash) -> HMODULE
         {
-            const wchar_t* candidates[] = { L"amd_fidelityfx_loader_vk.dll", L"amd_fidelityfx_vk.dll" };
-            for (int i = 0; i < 2; ++i)
+            wchar_t upscalerCheck[MAX_PATH] = {};
+            if (swprintf_s(upscalerCheck, L"%samd_fidelityfx_upscaler_vk.dll", dirWithSlash) > 0 &&
+                GetFileAttributesW(upscalerCheck) != INVALID_FILE_ATTRIBUTES)
             {
-                wchar_t full[MAX_PATH] = {};
-                if (swprintf_s(full, L"%s%s", dirWithSlash, candidates[i]) > 0)
+                wchar_t loaderFull[MAX_PATH] = {};
+                if (swprintf_s(loaderFull, L"%samd_fidelityfx_loader_vk.dll", dirWithSlash) > 0)
                 {
-                    HMODULE mod = LoadLibraryExW(full, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-                    if (mod)
-                    {
-                        g_SdkGeneration = (i == 0) ? 2 : 1;
-                        return mod;
-                    }
+                    HMODULE mod = LoadLibraryExW(loaderFull, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    if (mod) { g_SdkGeneration = 2; return mod; }
                 }
+            }
+            wchar_t v1Full[MAX_PATH] = {};
+            if (swprintf_s(v1Full, L"%samd_fidelityfx_vk.dll", dirWithSlash) > 0)
+            {
+                HMODULE mod = LoadLibraryExW(v1Full, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                if (mod) { g_SdkGeneration = 1; return mod; }
             }
             return nullptr;
         };
@@ -141,11 +145,10 @@ namespace
             DWORD cwdLen = GetCurrentDirectoryW(MAX_PATH, projDir);
             if (cwdLen > 0 && cwdLen < MAX_PATH - 32)
             {
-                wchar_t assetsPlugins[MAX_PATH] = {};
-                if (swprintf_s(assetsPlugins, L"%s\\Assets\\Plugins\\x86_64\\amd_fidelityfx_loader_vk.dll", projDir) > 0)
+                wchar_t assetsDir[MAX_PATH] = {};
+                if (swprintf_s(assetsDir, L"%s\\Assets\\Plugins\\x86_64\\", projDir) > 0)
                 {
-                    g_AmdVkModule = LoadLibraryExW(assetsPlugins, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-                    if (g_AmdVkModule) g_SdkGeneration = 2;
+                    g_AmdVkModule = tryLoadFromDir(assetsDir);
                 }
             }
         }
@@ -301,6 +304,7 @@ namespace
             verQ.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
             if (g_ffxQuery(&g_UpscaleCtx, &verQ.header) == FFX_API_RETURN_OK && verQ.versionName)
             {
+                std::lock_guard<std::mutex> vLock(g_VersionMutex);
                 snprintf(g_UpscaleVersionName, sizeof(g_UpscaleVersionName), "%s", verQ.versionName);
             }
         }
@@ -538,7 +542,7 @@ extern "C"
     int32_t  UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnityVK_GetUpscalerVersion(char* outBuf, int32_t bufLen)
     {
         if (!outBuf || bufLen <= 0) return 0;
-        std::lock_guard<std::mutex> lock(g_Mutex);
+        std::lock_guard<std::mutex> lock(g_VersionMutex);
         return snprintf(outBuf, static_cast<size_t>(bufLen), "%s", g_UpscaleVersionName[0] ? g_UpscaleVersionName : (g_SdkGeneration == 2 ? "SDK 2.x" : "3.1.3"));
     }
 }

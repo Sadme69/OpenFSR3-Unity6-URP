@@ -99,16 +99,29 @@ namespace
         if (!slash) return false;
         *(slash + 1) = L'\0';
 
-        const wchar_t* candidates[] = { L"amd_fidelityfx_loader_dx12.dll", L"amd_fidelityfx_dx12.dll" };
-        for (const wchar_t* dllName : candidates)
+        auto tryLoadFromDir = [](const wchar_t* dirWithSlash) -> HMODULE
         {
-            wchar_t amdPath[MAX_PATH] = {};
-            if (swprintf_s(amdPath, L"%s%s", exeDir, dllName) > 0)
+            // Only load v2.4.0 loader if its companion framegeneration DLL is present in the same folder
+            wchar_t fgCheck[MAX_PATH] = {};
+            if (swprintf_s(fgCheck, L"%samd_fidelityfx_framegeneration_dx12.dll", dirWithSlash) > 0 &&
+                GetFileAttributesW(fgCheck) != INVALID_FILE_ATTRIBUTES)
             {
-                g_AmdDll = LoadLibraryExW(amdPath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-                if (g_AmdDll) break;
+                wchar_t loaderFull[MAX_PATH] = {};
+                if (swprintf_s(loaderFull, L"%samd_fidelityfx_loader_dx12.dll", dirWithSlash) > 0)
+                {
+                    HMODULE mod = LoadLibraryExW(loaderFull, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    if (mod) return mod;
+                }
             }
-        }
+            wchar_t v1Full[MAX_PATH] = {};
+            if (swprintf_s(v1Full, L"%samd_fidelityfx_dx12.dll", dirWithSlash) > 0)
+            {
+                return LoadLibraryExW(v1Full, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+            }
+            return nullptr;
+        };
+
+        g_AmdDll = tryLoadFromDir(exeDir);
 
         if (!g_AmdDll)
         {
@@ -122,14 +135,10 @@ namespace
                 {
                     if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
                     {
-                        for (const wchar_t* dllName : candidates)
+                        wchar_t subDir[MAX_PATH] = {};
+                        if (swprintf_s(subDir, L"%s%s\\Plugins\\x86_64\\", exeDir, fd.cFileName) > 0)
                         {
-                            wchar_t sub[MAX_PATH] = {};
-                            if (swprintf_s(sub, L"%s%s\\Plugins\\x86_64\\%s", exeDir, fd.cFileName, dllName) > 0)
-                            {
-                                g_AmdDll = LoadLibraryExW(sub, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-                                if (g_AmdDll) break;
-                            }
+                            g_AmdDll = tryLoadFromDir(subDir);
                         }
                     }
                     FindClose(h);
