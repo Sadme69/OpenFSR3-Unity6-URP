@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace AMD.FidelityFX.FSR3
 {
@@ -123,6 +124,21 @@ namespace AMD.FidelityFX.FSR3
         public static extern int FfxUnity_IsFrameGenActive();
 
         [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_GetSdkGeneration();
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_GetUpscalerVersion(StringBuilder outBuf, int bufLen);
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnity_GetFrameGenVersion(StringBuilder outBuf, int bufLen);
+
+        [DllImport(NativeVkDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnityVK_GetSdkGeneration();
+
+        [DllImport(NativeVkDll, CallingConvention = CallingConvention.StdCall)]
+        public static extern int FfxUnityVK_GetUpscalerVersion(StringBuilder outBuf, int bufLen);
+
+        [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
         public static extern float FfxUnity_QueryUpscaleRatio(uint qualityMode);
 
         [DllImport(NativeDll, CallingConvention = CallingConvention.StdCall)]
@@ -162,6 +178,44 @@ namespace AMD.FidelityFX.FSR3
             var api = UnityEngine.SystemInfo.graphicsDeviceType;
             return api == UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 ||
                    api == UnityEngine.Rendering.GraphicsDeviceType.Vulkan;
+        }
+
+        public static int GetActiveSdkGeneration()
+        {
+            try
+            {
+                if (UnityEngine.SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan)
+                    return FfxUnityVK_GetSdkGeneration();
+                return FfxUnity_GetSdkGeneration();
+            }
+            catch { return 0; }
+        }
+
+        public static string GetActiveUpscalerVersion()
+        {
+            try
+            {
+                var sb = new StringBuilder(64);
+                if (UnityEngine.SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan)
+                    FfxUnityVK_GetUpscalerVersion(sb, sb.Capacity);
+                else
+                    FfxUnity_GetUpscalerVersion(sb, sb.Capacity);
+                return sb.Length > 0 ? sb.ToString() : "Compute";
+            }
+            catch { return "Compute"; }
+        }
+
+        public static string GetActiveFrameGenVersion()
+        {
+            try
+            {
+                if (UnityEngine.SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Direct3D12)
+                    return "Inactive";
+                var sb = new StringBuilder(64);
+                FfxUnity_GetFrameGenVersion(sb, sb.Capacity);
+                return sb.Length > 0 ? sb.ToString() : "Inactive";
+            }
+            catch { return "Inactive"; }
         }
     }
 }

@@ -114,7 +114,7 @@ namespace AMD.FidelityFX.FSR3.Editor
             string packageRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(scriptFullPath), ".."));
 
             string srcDxgi = Path.Combine(packageRoot, "Native~", "bin", "dxgi.dll");
-            string srcAmd  = Path.Combine(packageRoot, "Plugins", "x86_64", "amd_fidelityfx_dx12.dll");
+            string pluginsDir = Path.Combine(packageRoot, "Plugins", "x86_64");
 
             if (File.Exists(srcDxgi))
             {
@@ -126,9 +126,35 @@ namespace AMD.FidelityFX.FSR3.Editor
                 Debug.LogWarning($"[FSR3] dxgi.dll not found at {srcDxgi}; Frame Generation will not activate in this build.");
             }
 
-            if (File.Exists(srcAmd))
+            // Deploy AMD FSR SDK v2.4.0 ("Redstone") modular DX12 DLLs if installed (check Assets/Plugins/x86_64 first, then package Plugins/x86_64)
+            string assetsPluginsDir = Path.Combine(Application.dataPath, "Plugins", "x86_64");
+            string[] sdk2Dlls =
             {
-                File.Copy(srcAmd, Path.Combine(exeDir, "amd_fidelityfx_dx12.dll"), true);
+                "amd_fidelityfx_loader_dx12.dll",
+                "amd_fidelityfx_upscaler_dx12.dll",
+                "amd_fidelityfx_framegeneration_dx12.dll"
+            };
+            bool deployedSdk2 = false;
+            string sdk2Dir = File.Exists(Path.Combine(assetsPluginsDir, sdk2Dlls[0]))
+                ? assetsPluginsDir
+                : (File.Exists(Path.Combine(pluginsDir, sdk2Dlls[0])) ? pluginsDir : null);
+
+            if (sdk2Dir != null)
+            {
+                foreach (string dll in sdk2Dlls)
+                {
+                    string src = Path.Combine(sdk2Dir, dll);
+                    if (File.Exists(src))
+                        File.Copy(src, Path.Combine(exeDir, dll), true);
+                }
+                deployedSdk2 = true;
+                Debug.Log("[FSR3] Deployed AMD FSR SDK v2.4.0 ('Redstone') DX12 binaries alongside .exe.");
+            }
+
+            string srcAmdV1 = Path.Combine(pluginsDir, "amd_fidelityfx_dx12.dll");
+            if (!deployedSdk2 && File.Exists(srcAmdV1))
+            {
+                File.Copy(srcAmdV1, Path.Combine(exeDir, "amd_fidelityfx_dx12.dll"), true);
             }
         }
     }

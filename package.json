@@ -1,8 +1,8 @@
 {
   "name": "com.openfsr3.unity6.urp",
-  "version": "1.3.0",
-  "displayName": "OpenFSR3 for Unity 6 — All Pipelines (Built-in, URP, HDRP)",
-  "description": "Open-source (MIT) Unity 6 integration for AMD FidelityFX™ Super Resolution 3.1.3 Upscaling and Frame Generation across Built-in, URP (RenderGraph), and HDRP (CustomPass) on Direct3D 12, with cross-API DX11/Vulkan/Metal Compute Shader fallback.",
+  "version": "2.0.0",
+  "displayName": "OpenFSR3/4 for Unity 6 — All Pipelines (Built-in, URP, HDRP)",
+  "description": "Open-source (MIT) Unity 6 integration for AMD FSR SDK v2.4.0 ('Redstone': ML FSR 4.1.1 + FG 4.0.2 / Analytical FSR 3.1.5 + FG 3.1.6) and v1.1.4 across Built-in, URP (RenderGraph), and HDRP (CustomPass) on DX12 & Vulkan, with DX11/Metal Compute fallback.",
   "unity": "6000.0",
   "license": "MIT",
   "keywords": [

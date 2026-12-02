@@ -101,6 +101,8 @@ namespace
     std::atomic<int32_t>  g_Status{kVkStatusUninitialized};
     std::atomic<int32_t>  g_LastFfxError{FFX_API_RETURN_OK};
     std::atomic<uint64_t> g_DispatchCount{0};
+    std::atomic<int32_t>  g_SdkGeneration{0};
+    char                  g_UpscaleVersionName[64] = {};
     std::mutex            g_Mutex;
     std::mutex            g_DllLoadMutex;
 
@@ -111,8 +113,45 @@ namespace
             return true;
 
 #ifdef _WIN32
+        auto tryLoadFromDir = [](const wchar_t* dirWithSlash) -> HMODULE
+        {
+            const wchar_t* candidates[] = { L"amd_fidelityfx_loader_vk.dll", L"amd_fidelityfx_vk.dll" };
+            for (int i = 0; i < 2; ++i)
+            {
+                wchar_t full[MAX_PATH] = {};
+                if (swprintf_s(full, L"%s%s", dirWithSlash, candidates[i]) > 0)
+                {
+                    HMODULE mod = LoadLibraryExW(full, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    if (mod)
+                    {
+                        g_SdkGeneration = (i == 0) ? 2 : 1;
+                        return mod;
+                    }
+                }
+            }
+            return nullptr;
+        };
+
+        // Inside Unity Editor only, check <Project>/Assets/Plugins/x86_64/ first for 1-click SDK v2.4.0 installs
+        wchar_t exePathCheck[MAX_PATH] = {};
+        DWORD exeLenCheck = GetModuleFileNameW(nullptr, exePathCheck, MAX_PATH);
+        if (exeLenCheck > 0 && exeLenCheck < MAX_PATH && wcsstr(exePathCheck, L"Unity.exe") != nullptr)
+        {
+            wchar_t projDir[MAX_PATH] = {};
+            DWORD cwdLen = GetCurrentDirectoryW(MAX_PATH, projDir);
+            if (cwdLen > 0 && cwdLen < MAX_PATH - 32)
+            {
+                wchar_t assetsPlugins[MAX_PATH] = {};
+                if (swprintf_s(assetsPlugins, L"%s\\Assets\\Plugins\\x86_64\\amd_fidelityfx_loader_vk.dll", projDir) > 0)
+                {
+                    g_AmdVkModule = LoadLibraryExW(assetsPlugins, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    if (g_AmdVkModule) g_SdkGeneration = 2;
+                }
+            }
+        }
+
         HMODULE selfMod = nullptr;
-        if (GetModuleHandleExW(
+        if (!g_AmdVkModule && GetModuleHandleExW(
                 GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                 reinterpret_cast<LPCWSTR>(&LoadAmdVulkanDll),
                 &selfMod))
@@ -122,10 +161,10 @@ namespace
             if (len > 0 && len < MAX_PATH)
             {
                 wchar_t* slash = wcsrchr(path, L'\\');
-                if (slash && static_cast<size_t>((slash + 1) - path) + 23 < MAX_PATH)
+                if (slash)
                 {
-                    wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - path), L"amd_fidelityfx_vk.dll");
-                    g_AmdVkModule = LoadLibraryExW(path, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    *(slash + 1) = L'\0';
+                    g_AmdVkModule = tryLoadFromDir(path);
                 }
             }
         }
@@ -136,10 +175,10 @@ namespace
             if (len > 0 && len < MAX_PATH)
             {
                 wchar_t* slash = wcsrchr(exePath, L'\\');
-                if (slash && static_cast<size_t>((slash + 1) - exePath) + 23 < MAX_PATH)
+                if (slash)
                 {
-                    wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - exePath), L"amd_fidelityfx_vk.dll");
-                    g_AmdVkModule = LoadLibraryExW(exePath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    *(slash + 1) = L'\0';
+                    g_AmdVkModule = tryLoadFromDir(exePath);
                 }
             }
         }
@@ -256,6 +295,15 @@ namespace
         g_UpscaleMaxW  = allocW;
         g_UpscaleMaxH  = allocH;
         g_UpscaleFlags = flags;
+        if (g_ffxQuery)
+        {
+            ffxQueryGetProviderVersion verQ{};
+            verQ.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
+            if (g_ffxQuery(&g_UpscaleCtx, &verQ.header) == FFX_API_RETURN_OK && verQ.versionName)
+            {
+                snprintf(g_UpscaleVersionName, sizeof(g_UpscaleVersionName), "%s", verQ.versionName);
+            }
+        }
         g_Status       = kVkStatusReadyUpscaleOnly;
         return true;
     }
@@ -486,4 +534,11 @@ extern "C"
     int32_t  UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnityVK_GetLastError()     { return static_cast<int32_t>(g_LastFfxError); }
     uint64_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnityVK_GetDispatchCount() { return g_DispatchCount; }
     int32_t  UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnityVK_IsNativeReady()    { return g_Status == kVkStatusReadyUpscaleOnly ? 1 : 0; }
+    int32_t  UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnityVK_GetSdkGeneration() { return g_SdkGeneration; }
+    int32_t  UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnityVK_GetUpscalerVersion(char* outBuf, int32_t bufLen)
+    {
+        if (!outBuf || bufLen <= 0) return 0;
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        return snprintf(outBuf, static_cast<size_t>(bufLen), "%s", g_UpscaleVersionName[0] ? g_UpscaleVersionName : (g_SdkGeneration == 2 ? "SDK 2.x" : "3.1.3"));
+    }
 }

@@ -47,6 +47,11 @@ namespace AMD.FidelityFX.FSR3
         public static bool IsNativeVulkanActive =>
             SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan &&
             FfxFsr3Native.TryIsNativeReady(out _);
+
+        /// <summary>True when AMD FSR SDK 2.x ("Redstone": ML FSR 4.1.1 / FG 4.0.2 & Analytical 3.1.5 / 3.1.6) is loaded.</summary>
+        public static bool IsAmdSdk2Active => FfxFsr3Native.GetActiveSdkGeneration() >= 2;
+        public static string ActiveUpscalerVersion => FfxFsr3Native.GetActiveUpscalerVersion();
+        public static string ActiveFrameGenVersion => FfxFsr3Native.GetActiveFrameGenVersion();
         public static bool IsFrameGenActive
         {
             get

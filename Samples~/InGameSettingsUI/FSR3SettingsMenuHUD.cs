@@ -119,14 +119,15 @@ namespace AMD.FidelityFX.FSR3.Samples
                 : 0f;
 
             string backendLabel = FSR3.IsNativeDX12Active
-                ? "Official AMD FSR 3.1.3 DX12"
-                : (FSR3.IsNativeVulkanActive ? "Official AMD FSR 3.1.3 Vulkan" : "Cross-API Compute Fallback");
+                ? $"Official AMD DX12 (FSR {FSR3.ActiveUpscalerVersion})"
+                : (FSR3.IsNativeVulkanActive ? $"Official AMD Vulkan (FSR {FSR3.ActiveUpscalerVersion})" : "Cross-API Compute Fallback");
+            string fgLabel = FSR3.IsFrameGenActive ? $"ACTIVE ({FSR3.ActiveFrameGenVersion})" : "Inactive";
             GUILayout.BeginVertical("box");
             GUILayout.Label($"Pipeline: {FSR3.ActivePipelineName}");
             GUILayout.Label($"Backend:  {backendLabel}");
             GUILayout.Label($"Perf:     {FSR3.LiveFps:F1} FPS ({FSR3.LiveFrameTimeMs:F2} ms)");
             GUILayout.Label($"Scale:    {r.x}x{r.y} -> {d.x}x{d.y} ({savedPct:F0}% pixels saved)");
-            GUILayout.Label($"FrameGen: {(FSR3.IsFrameGenActive ? "ACTIVE" : "Inactive")}");
+            GUILayout.Label($"FrameGen: {fgLabel}");
             GUILayout.EndVertical();
 
             GUILayout.Space(6f);

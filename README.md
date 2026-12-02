@@ -1,11 +1,13 @@
-# OpenFSR3 for Unity 6 — Built-in, URP & HDRP (FSR 3.1.3 + Frame Generation)
+# OpenFSR3/4 for Unity 6 — Built-in, URP & HDRP (AMD FSR SDK v2.4.0 "Redstone" + v1.1.4)
 
-An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD FidelityFX™ Super Resolution 3.1.3** (**Super Resolution Upscaling** + **Optical Flow Frame Generation**) natively into **ALL Unity 6 Render Pipelines**:
+An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD FSR™ SDK v2.4.0 ("Redstone")** (**ML FSR 4.1.1 Upscaling + ML Frame Generation 4.0.2 / Swapchain 4.0.0** on RDNA 4 / RX 9000+, plus **Analytical FSR 3.1.5 Upscaling + Frame Generation 3.1.6 / Swapchain 3.1.7** on all other GPUs) and bundled **v1.1.4** natively into **ALL Unity 6 Render Pipelines**:
 - **Universal Render Pipeline (URP 17+ RenderGraph)** via `FSR3RendererFeature`
 - **Built-in Render Pipeline (BiRP)** via `FSR3BuiltInCamera` (zero SRP dependencies!)
 - **High Definition Render Pipeline (HDRP 17+ CustomPass)** via `FSR3HDRPCustomPass`
 
-> **Independent Community Project:** Powered by AMD's open-source MIT-licensed [FidelityFX SDK v1.1.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK). Not affiliated with or endorsed by AMD or Unity Technologies.
+> **One-Click AMD FSR SDK v2.4.0 ("Redstone") Upgrade:** OpenFSR3 ships slim (~5 MB) with AMD's signed `v1.1.4` DLLs out of the box, and includes **Tools → AMD FidelityFX FSR 3 → Install AMD FSR SDK v2.4.0** to download AMD's official MIT-licensed signed `v2.4.0` binaries (`amd_fidelityfx_loader_*.dll`, ML FSR 4.1.1 + FG 4.0.2 / Analytical 3.1.5 + FG 3.1.6) directly into `Assets/Plugins/x86_64/`.
+
+> **Independent Community Project:** Powered by AMD's open-source MIT-licensed [AMD FSR™ SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK). Not affiliated with or endorsed by AMD or Unity Technologies.
 
 ---
 

@@ -149,6 +149,9 @@ namespace
     std::atomic<int32_t>   g_LastFfxError{FFX_API_RETURN_OK};
     std::atomic<uint64_t>  g_DispatchCount{0};
     std::atomic<uint64_t>  g_FgGenCount{0};
+    std::atomic<int32_t>   g_SdkGeneration{0}; // 2 = FSR SDK 2.x (Redstone loader), 1 = FSR SDK 1.x
+    char                   g_UpscaleVersionName[64] = {};
+    char                   g_FgVersionName[64] = {};
     std::mutex             g_Mutex;
     std::mutex             g_FgCallbackMutex; // Protects g_FgCtx between Present thread callback & render/shutdown thread
     std::mutex             g_DllLoadMutex;    // Protects AMD DLL loading across main thread queries & render thread
@@ -208,9 +211,49 @@ namespace
         if (g_AmdModule != nullptr && g_ffxCreateContext != nullptr)
             return true;
 
-        // Load amd_fidelityfx_dx12.dll strictly from plugin directory or exe directory (prevents CWE-427 DLL hijacking)
+        // Prefer AMD FSR SDK v2.4.0 ("Redstone": amd_fidelityfx_loader_dx12.dll -> ML FSR 4.1.1 / FG 4.0.2 & Analytical 3.1.5 / 3.1.6)
+        // and fall back automatically to bundled v1.1.4 (amd_fidelityfx_dx12.dll).
+        // Strictly load from plugin dir or exe dir (prevents CWE-427 DLL hijacking).
+        auto tryLoadFromDir = [](const wchar_t* dirWithSlash) -> HMODULE
+        {
+            const wchar_t* candidates[] = { L"amd_fidelityfx_loader_dx12.dll", L"amd_fidelityfx_dx12.dll" };
+            for (int i = 0; i < 2; ++i)
+            {
+                wchar_t full[MAX_PATH] = {};
+                if (swprintf_s(full, L"%s%s", dirWithSlash, candidates[i]) > 0)
+                {
+                    HMODULE mod = LoadLibraryExW(full, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    if (mod)
+                    {
+                        g_SdkGeneration = (i == 0) ? 2 : 1;
+                        return mod;
+                    }
+                }
+            }
+            return nullptr;
+        };
+
+        // Inside Unity Editor only, check <Project>/Assets/Plugins/x86_64/ first so 1-click SDK v2.4.0 installs
+        // override read-only UPM PackageCache v1.1.4 DLLs (never uses CWD in Standalone builds — preserves CWE-427 safety).
+        wchar_t exePathCheck[MAX_PATH] = {};
+        DWORD exeLenCheck = GetModuleFileNameW(nullptr, exePathCheck, MAX_PATH);
+        if (exeLenCheck > 0 && exeLenCheck < MAX_PATH && wcsstr(exePathCheck, L"Unity.exe") != nullptr)
+        {
+            wchar_t projDir[MAX_PATH] = {};
+            DWORD cwdLen = GetCurrentDirectoryW(MAX_PATH, projDir);
+            if (cwdLen > 0 && cwdLen < MAX_PATH - 32)
+            {
+                wchar_t assetsPlugins[MAX_PATH] = {};
+                if (swprintf_s(assetsPlugins, L"%s\\Assets\\Plugins\\x86_64\\amd_fidelityfx_loader_dx12.dll", projDir) > 0)
+                {
+                    g_AmdModule = LoadLibraryExW(assetsPlugins, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    if (g_AmdModule) g_SdkGeneration = 2;
+                }
+            }
+        }
+
         HMODULE selfMod = nullptr;
-        if (GetModuleHandleExW(
+        if (!g_AmdModule && GetModuleHandleExW(
                 GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                 reinterpret_cast<LPCWSTR>(&LoadAmdFidelityFXDll),
                 &selfMod))
@@ -220,10 +263,10 @@ namespace
             if (len > 0 && len < MAX_PATH)
             {
                 wchar_t* slash = wcsrchr(path, L'\\');
-                if (slash && static_cast<size_t>((slash + 1) - path) + 25 < MAX_PATH)
+                if (slash)
                 {
-                    wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - path), L"amd_fidelityfx_dx12.dll");
-                    g_AmdModule = LoadLibraryExW(path, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    *(slash + 1) = L'\0';
+                    g_AmdModule = tryLoadFromDir(path);
                 }
             }
         }
@@ -235,10 +278,10 @@ namespace
             if (len > 0 && len < MAX_PATH)
             {
                 wchar_t* slash = wcsrchr(exePath, L'\\');
-                if (slash && static_cast<size_t>((slash + 1) - exePath) + 25 < MAX_PATH)
+                if (slash)
                 {
-                    wcscpy_s(slash + 1, MAX_PATH - static_cast<size_t>((slash + 1) - exePath), L"amd_fidelityfx_dx12.dll");
-                    g_AmdModule = LoadLibraryExW(exePath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                    *(slash + 1) = L'\0';
+                    g_AmdModule = tryLoadFromDir(exePath);
                 }
             }
         }
@@ -358,6 +401,15 @@ namespace
         g_UpscaleMaxW  = allocW;
         g_UpscaleMaxH  = allocH;
         g_UpscaleFlags = flags;
+        if (g_ffxQuery)
+        {
+            ffxQueryGetProviderVersion verQ{};
+            verQ.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
+            if (g_ffxQuery(&g_UpscaleCtx, &verQ.header) == FFX_API_RETURN_OK && verQ.versionName)
+            {
+                snprintf(g_UpscaleVersionName, sizeof(g_UpscaleVersionName), "%s", verQ.versionName);
+            }
+        }
         if (g_Status < kStatusReadyUpscaleOnly)
             g_Status = kStatusReadyUpscaleOnly;
         return true;
@@ -601,6 +653,15 @@ namespace
             g_FgDisplayW = dispW;
             g_FgDisplayH = dispH;
             g_FgFlags = fgFlags;
+            if (g_ffxQuery)
+            {
+                ffxQueryGetProviderVersion verQ{};
+                verQ.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
+                if (g_ffxQuery(&g_FgCtx, &verQ.header) == FFX_API_RETURN_OK && verQ.versionName)
+                {
+                    snprintf(g_FgVersionName, sizeof(g_FgVersionName), "%s", verQ.versionName);
+                }
+            }
             g_Status = kStatusReadyUpscaleAndFG;
 
             char buf[160];
@@ -830,6 +891,25 @@ extern "C"
     int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_IsFrameGenActive()
     {
         return (g_Status == kStatusReadyUpscaleAndFG && g_FgCtx != nullptr) ? 1 : 0;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetSdkGeneration()
+    {
+        return g_SdkGeneration;
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetUpscalerVersion(char* outBuf, int32_t bufLen)
+    {
+        if (!outBuf || bufLen <= 0) return 0;
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        return snprintf(outBuf, static_cast<size_t>(bufLen), "%s", g_UpscaleVersionName[0] ? g_UpscaleVersionName : (g_SdkGeneration == 2 ? "SDK 2.x" : "3.1.3"));
+    }
+
+    int32_t UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_GetFrameGenVersion(char* outBuf, int32_t bufLen)
+    {
+        if (!outBuf || bufLen <= 0) return 0;
+        std::lock_guard<std::mutex> lock(g_Mutex);
+        return snprintf(outBuf, static_cast<size_t>(bufLen), "%s", g_FgVersionName[0] ? g_FgVersionName : (g_SdkGeneration == 2 ? "SDK 2.x" : "3.1.3"));
     }
 
     float UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API FfxUnity_QueryUpscaleRatio(uint32_t qualityMode)

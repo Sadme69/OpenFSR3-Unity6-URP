@@ -90,6 +90,8 @@ namespace
         if (g_AmdDll && g_ffxCreateContext) return true;
 
         // Resolve absolute path relative to the game executable directory (never CWD or PATH — prevents CWE-427 DLL hijacking)
+        // Prefer AMD FSR SDK v2.4.0 ("Redstone": amd_fidelityfx_loader_dx12.dll -> ML FG 4.0.2 / Swapchain 4.0.0 & Analytical FG 3.1.6 / Swapchain 3.1.7)
+        // and fall back automatically to bundled v1.1.4 (amd_fidelityfx_dx12.dll).
         wchar_t exeDir[MAX_PATH] = {};
         DWORD exeLen = GetModuleFileNameW(nullptr, exeDir, MAX_PATH);
         if (exeLen == 0 || exeLen >= MAX_PATH) return false;
@@ -97,15 +99,20 @@ namespace
         if (!slash) return false;
         *(slash + 1) = L'\0';
 
-        wchar_t amdPath[MAX_PATH] = {};
-        if (swprintf_s(amdPath, L"%samd_fidelityfx_dx12.dll", exeDir) > 0)
+        const wchar_t* candidates[] = { L"amd_fidelityfx_loader_dx12.dll", L"amd_fidelityfx_dx12.dll" };
+        for (const wchar_t* dllName : candidates)
         {
-            g_AmdDll = LoadLibraryExW(amdPath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+            wchar_t amdPath[MAX_PATH] = {};
+            if (swprintf_s(amdPath, L"%s%s", exeDir, dllName) > 0)
+            {
+                g_AmdDll = LoadLibraryExW(amdPath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                if (g_AmdDll) break;
+            }
         }
 
         if (!g_AmdDll)
         {
-            // Also try <ExeDir>\*_Data\Plugins\x86_64\amd_fidelityfx_dx12.dll
+            // Also try <ExeDir>\*_Data\Plugins\x86_64\ for both v2.4.0 loader and v1.1.4
             wchar_t pattern[MAX_PATH] = {};
             if (swprintf_s(pattern, L"%s*_Data", exeDir) > 0)
             {
@@ -115,10 +122,14 @@ namespace
                 {
                     if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
                     {
-                        wchar_t sub[MAX_PATH] = {};
-                        if (swprintf_s(sub, L"%s%s\\Plugins\\x86_64\\amd_fidelityfx_dx12.dll", exeDir, fd.cFileName) > 0)
+                        for (const wchar_t* dllName : candidates)
                         {
-                            g_AmdDll = LoadLibraryExW(sub, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                            wchar_t sub[MAX_PATH] = {};
+                            if (swprintf_s(sub, L"%s%s\\Plugins\\x86_64\\%s", exeDir, fd.cFileName, dllName) > 0)
+                            {
+                                g_AmdDll = LoadLibraryExW(sub, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+                                if (g_AmdDll) break;
+                            }
                         }
                     }
                     FindClose(h);
