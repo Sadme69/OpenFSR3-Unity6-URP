@@ -134,71 +134,89 @@
   const guides = {
     urp: [
       {
-        step: 'Step 01',
-        title: 'Install via Unity Package Manager',
-        img: 'assets/guide-unity-upm.jpg',
+        title: '1. Install via Unity Package Manager',
         desc: 'Open Window → Package Manager → + → Add package from git URL, paste the repo URL, and place Direct3D 12 (or Vulkan) at the top of Player Settings.',
-        badge: 'com.openfsr3.unity6.urp'
+        rows: [
+          ['Menu', 'Window → Package Manager → +'],
+          ['Graphics API', 'Direct3D 12 / Vulkan'],
+          ['URP Asset MSAA', 'Disabled']
+        ]
       },
       {
-        step: 'Step 02',
-        title: 'Add FSR3 Renderer Feature in Inspector',
-        img: 'assets/guide-unity-inspector.jpg',
-        desc: 'Select your URP Renderer Asset (e.g. PC_Renderer) → Add Renderer Feature → FSR3 Renderer Feature. Disable Camera TAA & URP MSAA.',
-        badge: 'URP 17+ RenderGraph'
+        title: '2. Add FSR3 Renderer Feature',
+        desc: 'Select your URP Renderer Asset (e.g. PC_High_Renderer) → Add Renderer Feature → FSR3 Renderer Feature. Disable Camera TAA.',
+        rows: [
+          ['Feature', 'FSR3 Renderer Feature'],
+          ['Quality Mode', 'Quality (1.5×)'],
+          ['Auto Reactive', 'Optional (Particles/Water)']
+        ]
       },
       {
-        step: 'Step 03',
-        title: 'Auto-Setup Camera & Drop In HUD',
-        img: 'assets/showcase-unity-hud.jpg',
-        desc: 'Run Tools → AMD FidelityFX FSR 3 → Setup Main Camera. Optionally import Samples~/InGameSettingsUI and check Enable Frame Generation for DX12 builds.',
-        badge: '60 → 126 FPS Verified'
+        title: '3. Auto-Setup Camera & Run',
+        desc: 'Run Tools → AMD FidelityFX FSR 3 → Setup Main Camera. Optionally import Samples~/InGameSettingsUI and enable Frame Generation for DX12 builds.',
+        rows: [
+          ['Main Camera', '+ FSR3CameraJitter'],
+          ['Sharp Textures', '+ FSR3MipBiasController'],
+          ['DX12 Build', 'Auto-Deploys dxgi.dll (if FG On)']
+        ]
       }
     ],
     builtin: [
       {
-        step: 'Step 01',
-        title: 'Install with Zero SRP Dependencies',
-        img: 'assets/guide-unity-upm.jpg',
+        title: '1. Install with Zero SRP Dependencies',
         desc: 'Add via UPM Git URL into any Built-in Render Pipeline Unity 6 project. Only AMD.FidelityFX.FSR3.Runtime compiles — zero URP/HDRP packages needed.',
-        badge: 'Pure Built-in (0 SRP)'
+        rows: [
+          ['Assembly', 'AMD.FidelityFX.FSR3.Runtime'],
+          ['SRP Packages', '0 Required'],
+          ['Graphics API', 'DX12 / Vulkan / DX11']
+        ]
       },
       {
-        step: 'Step 02',
-        title: '1-Click Main Camera Setup',
-        img: 'assets/guide-unity-inspector.jpg',
+        title: '2. One-Click Main Camera Setup',
         desc: 'Click Tools → AMD FidelityFX FSR 3 → Setup Main Camera. Automatically attaches FSR3BuiltInCamera + FSR3CameraJitter and links all 3 Compute Shaders.',
-        badge: 'FSR3BuiltInCamera'
+        rows: [
+          ['Component', 'FSR3BuiltInCamera'],
+          ['Depth & Motion', 'Auto-Enabled'],
+          ['Camera MSAA', 'Auto-Disabled']
+        ]
       },
       {
-        step: 'Step 03',
-        title: 'Play & Ship on DX12, Vulkan, or DX11',
-        img: 'assets/showcase-unity-hud.jpg',
+        title: '3. Play & Ship on DX12, Vulkan, or DX11',
         desc: 'Use the unified FSR3.SetQualityMode() API or import Samples~/InGameSettingsUI. Standalone Win64 DX12 builds auto-enable Frame Generation.',
-        badge: 'DX12 · Vulkan · DX11'
+        rows: [
+          ['Runtime API', 'FSR3.SetQualityMode(...)'],
+          ['Target FPS', '+ FSR3DynamicResolution'],
+          ['DX11 Fallback', 'Automatic Compute Shader']
+        ]
       }
     ],
     hdrp: [
       {
-        step: 'Step 01',
-        title: 'Install into HDRP 17+ Project',
-        img: 'assets/guide-unity-upm.jpg',
+        title: '1. Install into HDRP 17+ Project',
         desc: 'Install via UPM Git URL. Unity automatically compiles AMD.FidelityFX.FSR3.HDRP when com.unity.render-pipelines.high-definition 17+ is detected.',
-        badge: 'OPENFSR3_HDRP Auto'
+        rows: [
+          ['Assembly', 'AMD.FidelityFX.FSR3.HDRP'],
+          ['Define', 'OPENFSR3_HDRP (Auto)'],
+          ['Graphics API', 'Direct3D 12 / Vulkan']
+        ]
       },
       {
-        step: 'Step 02',
-        title: 'Add Global CustomPassVolume',
-        img: 'assets/guide-unity-inspector.jpg',
+        title: '2. Add Global CustomPassVolume',
         desc: 'Create a Global CustomPassVolume (Injection Point = BeforePostProcess) and add FSR3HDRPCustomPass. Handles Tex2DArray slice-0 extraction automatically.',
-        badge: 'BeforePostProcess'
+        rows: [
+          ['Injection Point', 'BeforePostProcess'],
+          ['Custom Pass', 'FSR3HDRPCustomPass'],
+          ['Buffer Format', 'Tex2DArray Slice 0 Auto']
+        ]
       },
       {
-        step: 'Step 03',
-        title: 'Attach Jitter & Upgrade to SDK v2.4.0',
-        img: 'assets/showcase-unity-hud.jpg',
+        title: '3. Attach Jitter & Upgrade to SDK v2.4.0',
         desc: 'Run Tools → AMD FidelityFX FSR 3 → Setup Main Camera, then use Tools → Install AMD FSR SDK v2.4.0 for ML FSR 4.1.1 + FG 4.0.2 in HDRP.',
-        badge: 'ML FSR 4.1.1 Ready'
+        rows: [
+          ['Main Camera', '+ FSR3CameraJitter'],
+          ['SDK v2.4.0', 'ML FSR 4.1.1 + FG 4.0.2'],
+          ['Runtime API', 'FSR3.* Unified API']
+        ]
       }
     ]
   };
@@ -206,19 +224,18 @@
   const guideCards = document.getElementById('guide-cards');
   function renderGuide(pipe) {
     guideCards.innerHTML = guides[pipe].map((g) => `
-      <div class="spotlight-card flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
-        <div class="relative aspect-video w-full overflow-hidden border-b border-zinc-800 bg-zinc-950">
-          <img src="${g.img}" alt="${g.title}" class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]" />
+      <div class="spotlight-card flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/40 p-6">
+        <div>
+          <h3 class="text-base font-semibold text-zinc-50">${g.title}</h3>
+          <p class="mt-2 text-xs leading-relaxed text-zinc-400">${g.desc}</p>
         </div>
-        <div class="flex flex-1 flex-col justify-between p-5">
-          <div>
-            <span class="inline-block rounded border border-zinc-700/80 bg-zinc-950 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-300">${g.step}</span>
-            <h3 class="mt-2 text-base font-semibold text-zinc-50">${g.title}</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-400">${g.desc}</p>
-          </div>
-          <div class="mt-4 pt-3 border-t border-zinc-800/80">
-            <span class="rounded bg-zinc-800/90 px-2 py-0.5 font-mono text-[11px] text-zinc-300">${g.badge}</span>
-          </div>
+        <div class="mt-5 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px]">
+          ${g.rows.map(([k, v]) => `
+            <div class="flex items-center justify-between gap-3 border-b border-zinc-800/70 py-1.5 last:border-b-0">
+              <span class="text-zinc-500">${k}</span>
+              <span class="text-zinc-200 text-right">${v}</span>
+            </div>
+          `).join('')}
         </div>
       </div>
     `).join('');
