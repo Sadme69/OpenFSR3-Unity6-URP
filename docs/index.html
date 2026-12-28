@@ -22,7 +22,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body class="text-zinc-50 font-sans antialiased selection:bg-white selection:text-zinc-950">
   <!-- shadcn.io Animated Shifting Gradient Mesh Background -->
@@ -74,7 +74,6 @@
       <div class="mx-auto flex max-w-3xl flex-col items-center text-center">
         <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP/releases/tag/v2.0.0" target="_blank" rel="noopener"
            class="glin-pill mb-7 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/25">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
           <span>AMD FSR™ SDK v2.4.0 "Redstone"</span>
           <span class="h-3 w-px bg-white/15"></span>
           <span class="text-zinc-400">MIT Open Source</span>
@@ -127,7 +126,7 @@
           </div>
           <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Anti-Cheat Safe</div>
-            <div class="mt-1.5 text-lg font-semibold tracking-tight text-emerald-400">100% <span class="text-xs font-normal text-zinc-400">Upscaling</span></div>
+            <div class="mt-1.5 text-lg font-semibold tracking-tight text-white">100% <span class="text-xs font-normal text-zinc-400">Upscaling</span></div>
           </div>
         </div>
       </div>
@@ -171,7 +170,7 @@
             </div>
             <div class="glin-badge pointer-events-none absolute right-4 top-4 rounded-xl px-3.5 py-2 text-right">
               <div id="right-badge-title" class="text-xs font-semibold text-white">AMD FSR (Quality 1.5×)</div>
-              <div id="right-badge-sub" class="mt-0.5 text-[11px] text-emerald-300">1280×720 → 1080p at 50.1 FPS (19.95 ms)</div>
+              <div id="right-badge-sub" class="mt-0.5 text-[11px] text-zinc-200">1280×720 → 1080p at 50.1 FPS (19.95 ms)</div>
             </div>
 
             <!-- Liquid Glass Drag Handle -->
@@ -213,19 +212,19 @@
             <div class="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-4">
               <div>
                 <div class="text-[11px] uppercase tracking-wider text-zinc-400">Internal Render</div>
-                <div id="metric-render" class="mt-0.5 font-mono text-sm font-semibold text-white">1280 × 720</div>
+                <div id="metric-render" class="mt-0.5 text-sm font-semibold text-white">1280 × 720</div>
               </div>
               <div>
                 <div class="text-[11px] uppercase tracking-wider text-zinc-400">Measured GPU FPS</div>
-                <div id="metric-fps" class="mt-0.5 font-mono text-sm font-semibold text-emerald-300">50.1 FPS</div>
+                <div id="metric-fps" class="mt-0.5 text-sm font-semibold text-white">50.1 FPS</div>
               </div>
               <div>
                 <div class="text-[11px] uppercase tracking-wider text-zinc-400">Frame Time</div>
-                <div id="metric-ms" class="mt-0.5 font-mono text-sm font-semibold text-white">19.95 ms</div>
+                <div id="metric-ms" class="mt-0.5 text-sm font-semibold text-white">19.95 ms</div>
               </div>
               <div>
                 <div class="text-[11px] uppercase tracking-wider text-zinc-400">Shaded Pixels Saved</div>
-                <div id="metric-saved" class="mt-0.5 font-mono text-sm font-semibold text-emerald-300">56% (+7.1% FPS)</div>
+                <div id="metric-saved" class="mt-0.5 text-sm font-semibold text-zinc-200">56% (+7.1% FPS)</div>
               </div>
             </div>
 
@@ -297,16 +296,16 @@
 
               <div class="mt-5 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-zinc-400">Default Value</div>
-                  <div id="setting-default" class="mt-0.5 font-mono text-xs text-white"></div>
+                  <div class="text-[11px] font-medium text-zinc-400">Default</div>
+                  <div id="setting-default" class="mt-0.5 text-xs font-medium text-white"></div>
                 </div>
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-zinc-400">Performance Impact</div>
-                  <div id="setting-perf" class="mt-0.5 font-mono text-xs text-emerald-300"></div>
+                  <div class="text-[11px] font-medium text-zinc-400">Performance</div>
+                  <div id="setting-perf" class="mt-0.5 text-xs font-medium text-zinc-200"></div>
                 </div>
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-zinc-400">Runtime C# API</div>
-                  <div id="setting-api" class="mt-0.5 truncate font-mono text-xs text-zinc-200"></div>
+                  <div class="text-[11px] font-medium text-zinc-400">Runtime API</div>
+                  <div id="setting-api" class="mt-0.5 truncate font-mono text-xs text-zinc-300"></div>
                 </div>
               </div>
             </div>
@@ -321,8 +320,8 @@
               Unlock <strong class="text-white">ML FSR 4.1.1 + ML FG 4.0.2</strong> (RX 9000 / RX 7000) and <strong class="text-white">Analytical FSR 3.1.5 + FG 3.1.6</strong> directly from the Unity menu bar — verified by exact byte size &amp; PE header into <code class="font-mono text-zinc-200">Assets/Plugins/x86_64/</code>.
             </p>
           </div>
-          <div class="glin-inset shrink-0 rounded-xl px-3.5 py-2.5 font-mono text-xs text-zinc-200">
-            Tools → AMD FidelityFX FSR 3 → <span class="text-emerald-300">Install SDK v2.4.0</span>
+          <div class="glin-inset shrink-0 rounded-xl px-4 py-2.5 text-xs text-zinc-200">
+            Tools → AMD FidelityFX FSR 3 → <span class="font-semibold text-white">Install SDK v2.4.0</span>
           </div>
         </div>
       </div>
@@ -365,9 +364,9 @@
                 Upscaling runs purely through Unity's official native plugin API + AMD's signed DLL. <code class="font-mono text-zinc-200">FSR3BuildPostProcessor</code> automatically skips deploying <code class="font-mono text-zinc-200">dxgi.dll</code> whenever Frame Generation is disabled.
               </p>
             </div>
-            <div class="glin-inset mt-4 rounded-xl p-3 font-mono text-[11px] text-zinc-300">
-              <div>Upscaling Only → <span class="text-emerald-300">0 DXGI hooks</span></div>
-              <div class="mt-1">Frame Gen On → <span class="text-white">dxgi.dll + SDK DLLs</span></div>
+            <div class="glin-inset mt-4 rounded-xl p-3.5 text-xs text-zinc-300 space-y-1.5">
+              <div class="flex items-center justify-between"><span class="text-zinc-400">Upscaling Only</span><span class="font-medium text-white">Zero DXGI hooks</span></div>
+              <div class="flex items-center justify-between"><span class="text-zinc-400">Frame Gen On</span><span class="font-medium text-zinc-200">Auto-deploys proxy</span></div>
             </div>
           </div>
 
@@ -413,7 +412,7 @@
             <div class="relative aspect-video w-full overflow-hidden bg-black/50">
               <img src="assets/compare-quality.png" alt="Real Unity 6 URP OasisScene captured with AMD FSR 3.1.4 Quality"
                    class="h-full w-full object-cover" />
-              <div id="hudless-pill" class="glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-emerald-300">
+              <div id="hudless-pill" class="glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-white">
                 HUD-less UI active — crosshair stays sharp
               </div>
             </div>
@@ -451,91 +450,118 @@
       </div>
     </section>
 
-    <!-- SECTION 5: LIQUID GLASS CROSS-VENDOR GPU MATRIX -->
+    <!-- SECTION 5: LIQUID GLASS CROSS-VENDOR GPU COMPATIBILITY GRID -->
     <section id="matrix" class="glin-divider py-20">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Cross-Vendor GPU Compatibility</h2>
+            <p class="mt-2 text-sm text-zinc-300/80">Automatic hardware tier detection across AMD, NVIDIA, and Intel GPUs with graceful fallback.</p>
           </div>
           <div id="gpu-filters" class="glin-tabs inline-flex rounded-xl p-1">
-            <button class="gpu-pill active rounded-lg bg-white px-3 py-1 text-xs font-semibold text-zinc-950" data-vendor="all">All</button>
-            <button class="gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white" data-vendor="amd">AMD</button>
-            <button class="gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white" data-vendor="nvidia">NVIDIA</button>
-            <button class="gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white" data-vendor="intel">Intel</button>
+            <button class="gpu-pill active rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition" data-vendor="all">All</button>
+            <button class="gpu-pill rounded-lg px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white" data-vendor="amd">AMD</button>
+            <button class="gpu-pill rounded-lg px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white" data-vendor="nvidia">NVIDIA</button>
+            <button class="gpu-pill rounded-lg px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white" data-vendor="intel">Intel</button>
           </div>
         </div>
 
-        <div class="glin-card overflow-x-auto rounded-3xl">
-          <table class="w-full text-left text-sm">
-            <thead class="border-b border-white/10 bg-white/[0.03] text-xs font-medium text-zinc-300">
-              <tr>
-                <th class="px-5 py-3.5">Vendor</th>
-                <th class="px-5 py-3.5">GPU Series</th>
-                <th class="px-5 py-3.5">Upscaling (SDK v2.4.0)</th>
-                <th class="px-5 py-3.5">Frame Generation</th>
-                <th class="px-5 py-3.5">APIs</th>
-              </tr>
-            </thead>
-            <tbody id="gpu-tbody" class="divide-y divide-white/[0.07] text-xs sm:text-sm whitespace-nowrap">
-              <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
-                <td class="px-5 py-3.5 font-medium text-white">RX 9000 Series (RDNA 4+)</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FSR 4.1.1 (FP8)</span></td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FG 4.0.2 + SC 4.0.0</span></td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
-              </tr>
-              <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
-                <td class="px-5 py-3.5 font-medium text-white">RX 7000 Series (RDNA 3)</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FSR 4.1+ (INT8)</span></td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
-              </tr>
-              <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
-                <td class="px-5 py-3.5 font-medium text-white">RX 6000 / 5000 / 500 / Vega</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5</span> <span class="text-xs text-zinc-400">(RDNA 2 ML 2027)</span></td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
-              </tr>
-              <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
-                <td class="px-5 py-3.5 font-medium text-white">RTX 20 / 30 / 40 / 50 Series</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
-              </tr>
-              <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
-                <td class="px-5 py-3.5 font-medium text-white">GTX 900 / 10-Series (Maxwell / Pascal)</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP32)</span></td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">GTX 10+ (Sync)</span></td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
-              </tr>
-              <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
-                <td class="px-5 py-3.5 font-medium text-white">GTX 700 (Kepler, SM 6.0)</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 font-mono text-xs text-amber-300">Auto Compute Fallback</span></td>
-                <td class="px-5 py-3.5 text-zinc-500">Not Supported</td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX11, DX12 Fallback</td>
-              </tr>
-              <tr data-vendor="intel" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-sky-400">Intel</td>
-                <td class="px-5 py-3.5 font-medium text-white">Arc A / B-Series &amp; Core Ultra</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
-              </tr>
-              <tr data-vendor="intel" class="transition-colors hover:bg-white/[0.04]">
-                <td class="px-5 py-3.5 font-mono font-semibold text-sky-400">Intel</td>
-                <td class="px-5 py-3.5 font-medium text-white">Iris Xe / Legacy HD 4000–630</td>
-                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Iris Xe Native</span> / <span class="font-mono text-xs text-amber-300">HD Fallback</span></td>
-                <td class="px-5 py-3.5 text-zinc-500">Iris Xe Sync / HD Off</td>
-                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, DX11</td>
-              </tr>
-            </tbody>
-          </table>
+        <div id="gpu-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-vendor="amd" class="glin-card flex flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold tracking-wide text-zinc-400">AMD</span>
+                <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white">ML FSR 4</span>
+              </div>
+              <h3 class="mt-2.5 text-base font-semibold text-white">RX 9000 Series</h3>
+              <p class="text-xs text-zinc-400">RDNA 4 Architecture</p>
+            </div>
+            <div class="mt-4 space-y-2 border-t border-white/10 pt-3.5 text-xs">
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Upscaling</span><span class="font-medium text-white">ML FSR 4.1.1 (FP8)</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Frame Gen</span><span class="font-medium text-white">ML FG 4.0.2 + SC 4.0</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">APIs</span><span class="text-zinc-300">DX12, Vulkan, DX11</span></div>
+            </div>
+          </div>
+
+          <div data-vendor="amd" class="glin-card flex flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold tracking-wide text-zinc-400">AMD</span>
+                <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white">ML FSR 4</span>
+              </div>
+              <h3 class="mt-2.5 text-base font-semibold text-white">RX 7000 Series</h3>
+              <p class="text-xs text-zinc-400">RDNA 3 Architecture</p>
+            </div>
+            <div class="mt-4 space-y-2 border-t border-white/10 pt-3.5 text-xs">
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Upscaling</span><span class="font-medium text-white">ML FSR 4.1+ (INT8)</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Frame Gen</span><span class="text-zinc-200">Analytical FG 3.1.6</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">APIs</span><span class="text-zinc-300">DX12, Vulkan, DX11</span></div>
+            </div>
+          </div>
+
+          <div data-vendor="amd" class="glin-card flex flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold tracking-wide text-zinc-400">AMD</span>
+                <span class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">Analytical</span>
+              </div>
+              <h3 class="mt-2.5 text-base font-semibold text-white">RX 6000 / 5000 / 500 / Vega</h3>
+              <p class="text-xs text-zinc-400">RDNA 2, RDNA 1 &amp; GCN (RDNA 2 ML 2027)</p>
+            </div>
+            <div class="mt-4 space-y-2 border-t border-white/10 pt-3.5 text-xs">
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Upscaling</span><span class="text-zinc-200">Analytical FSR 3.1.5</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Frame Gen</span><span class="text-zinc-200">Analytical FG 3.1.6</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">APIs</span><span class="text-zinc-300">DX12, Vulkan, DX11</span></div>
+            </div>
+          </div>
+
+          <div data-vendor="nvidia" class="glin-card flex flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold tracking-wide text-zinc-400">NVIDIA</span>
+                <span class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">FP16 Native</span>
+              </div>
+              <h3 class="mt-2.5 text-base font-semibold text-white">RTX 20 / 30 / 40 / 50 Series</h3>
+              <p class="text-xs text-zinc-400">Turing, Ampere, Ada &amp; Blackwell</p>
+            </div>
+            <div class="mt-4 space-y-2 border-t border-white/10 pt-3.5 text-xs">
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Upscaling</span><span class="text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Frame Gen</span><span class="text-zinc-200">Analytical FG 3.1.6</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">APIs</span><span class="text-zinc-300">DX12, Vulkan, DX11</span></div>
+            </div>
+          </div>
+
+          <div data-vendor="nvidia" class="glin-card flex flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold tracking-wide text-zinc-400">NVIDIA</span>
+                <span class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">FP32 / Fallback</span>
+              </div>
+              <h3 class="mt-2.5 text-base font-semibold text-white">GTX 700 / 900 / 10 Series</h3>
+              <p class="text-xs text-zinc-400">Kepler, Maxwell &amp; Pascal</p>
+            </div>
+            <div class="mt-4 space-y-2 border-t border-white/10 pt-3.5 text-xs">
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Upscaling</span><span class="text-zinc-200">FSR 3.1.5 / Auto Compute</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Frame Gen</span><span class="text-zinc-300">GTX 10+ (Sync)</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">APIs</span><span class="text-zinc-300">DX12, Vulkan, DX11</span></div>
+            </div>
+          </div>
+
+          <div data-vendor="intel" class="glin-card flex flex-col justify-between rounded-2xl p-5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold tracking-wide text-zinc-400">Intel</span>
+                <span class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">FP16 / Xe</span>
+              </div>
+              <h3 class="mt-2.5 text-base font-semibold text-white">Arc A / B-Series &amp; Iris Xe</h3>
+              <p class="text-xs text-zinc-400">Alchemist, Battlemage &amp; Core Ultra</p>
+            </div>
+            <div class="mt-4 space-y-2 border-t border-white/10 pt-3.5 text-xs">
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Upscaling</span><span class="text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">Frame Gen</span><span class="text-zinc-200">Arc FG 3.1.6 / Xe Sync</span></div>
+              <div class="flex justify-between gap-2"><span class="text-zinc-400">APIs</span><span class="text-zinc-300">DX12, Vulkan, DX11</span></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -564,6 +590,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

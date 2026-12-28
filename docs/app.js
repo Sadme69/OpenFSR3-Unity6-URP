@@ -108,12 +108,12 @@
           isSelected ? 'border-white/25 bg-white/10' : 'border-white/[0.08] bg-black/25 hover:border-white/20 hover:bg-white/[0.05]'
         }">
           <div class="w-32 shrink-0 text-xs font-medium ${isSelected ? 'text-white' : 'text-zinc-200'}">${m.label}</div>
-          <div class="w-24 shrink-0 font-mono text-[11px] text-zinc-400">${m.renderW}×${m.renderH}</div>
-          <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-            <div class="h-full rounded-full transition-all duration-300 ${k === 'Native' ? 'bg-white/45' : 'bg-gradient-to-r from-emerald-400 to-cyan-300'}" style="width: ${pct}%"></div>
+          <div class="w-24 shrink-0 text-xs text-zinc-400">${m.renderW}×${m.renderH}</div>
+          <div class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div class="h-full rounded-full transition-all duration-300 ${k === 'Native' ? 'bg-white/40' : 'bg-gradient-to-r from-indigo-300 via-sky-200 to-white'}" style="width: ${pct}%"></div>
           </div>
-          <div class="w-36 shrink-0 text-right font-mono text-xs">
-            <span class="font-semibold ${k === 'Native' ? 'text-zinc-100' : 'text-emerald-300'}">${m.fps.toFixed(1)} FPS</span>
+          <div class="w-36 shrink-0 text-right text-xs">
+            <span class="font-semibold text-white">${m.fps.toFixed(1)} FPS</span>
             <span class="ml-1.5 text-[11px] text-zinc-400">(${gainText})</span>
           </div>
         </button>
@@ -361,20 +361,19 @@
           <div class="relative aspect-video w-full overflow-hidden border-b border-white/10 bg-black/50">
             <img src="${g.img}" alt="${g.imgCaption}" data-lightbox-src="${g.img}" data-lightbox-cap="${g.imgCaption}"
                  class="guide-zoom-img h-full w-full cursor-zoom-in object-cover object-top transition duration-300 hover:scale-[1.02]" />
-            <span class="glin-badge pointer-events-none absolute bottom-2 right-2 rounded-lg px-2 py-0.5 font-mono text-[10px] text-zinc-200">Click to zoom</span>
+            <span class="glin-badge pointer-events-none absolute bottom-2 right-2 rounded-lg px-2 py-0.5 text-[10px] font-medium text-zinc-200">Click to zoom</span>
           </div>
-          <div class="p-5 pb-0">
+          <div class="p-5">
             <h3 class="text-base font-semibold text-white">${g.title}</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-300/80">${g.desc}</p>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300/85">${g.desc}</p>
           </div>
         </div>
-        <div class="p-5 pt-4">
-          <div class="glin-inset rounded-xl p-3 font-mono text-[11px]">
+        <div class="border-t border-white/10 px-5 py-3.5">
+          <div class="flex flex-wrap gap-1.5">
             ${g.rows.map(([k, v]) => `
-              <div class="flex items-center justify-between gap-3 border-b border-white/[0.07] py-1.5 last:border-b-0">
-                <span class="text-zinc-400">${k}</span>
-                <span class="text-zinc-100 text-right">${v}</span>
-              </div>
+              <span class="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-zinc-300">
+                <span class="text-zinc-400">${k}:</span> <span class="font-medium text-white">${v}</span>
+              </span>
             `).join('')}
           </div>
         </div>
@@ -508,12 +507,9 @@
 
     settingListEl.innerHTML = settingWalkthrough.map((item, idx) => `
       <button data-sidx="${idx}" class="flex w-full flex-col items-start px-5 py-4 text-left transition ${
-        idx === activeSettingIdx ? 'bg-white/10' : 'hover:bg-white/[0.04]'
+        idx === activeSettingIdx ? 'border-l-2 border-l-white bg-white/10' : 'border-l-2 border-l-transparent hover:bg-white/[0.04]'
       }">
-        <div class="flex w-full items-center justify-between gap-2">
-          <span class="text-sm font-medium ${idx === activeSettingIdx ? 'text-white' : 'text-zinc-200'}">${item.name}</span>
-          ${idx === activeSettingIdx ? '<span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>' : ''}
-        </div>
+        <span class="text-sm font-medium ${idx === activeSettingIdx ? 'text-white' : 'text-zinc-200'}">${item.name}</span>
         <span class="mt-1 text-xs leading-snug text-zinc-400">${item.summary}</span>
       </button>
     `).join('');
@@ -615,10 +611,10 @@ float liveFps   = FSR3.LiveFps;`
   document.getElementById('toggle-hudless-preview').addEventListener('change', (e) => {
     if (e.target.checked) {
       hudlessPill.textContent = 'HUD-less UI active — crosshair stays sharp';
-      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-emerald-300';
+      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-white';
     } else {
       hudlessPill.textContent = 'HUD-less UI off — Optical Flow warps HUD';
-      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-amber-300';
+      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-zinc-300';
     }
   });
 
@@ -665,12 +661,12 @@ float liveFps   = FSR3.LiveFps;`
     // 60 FPS target dashed line
     const targetY = h - (60 / 100) * (h - 52) - 22;
     drsCtx.setLineDash([4, 4]);
-    drsCtx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+    drsCtx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
     drsCtx.beginPath(); drsCtx.moveTo(0, targetY); drsCtx.lineTo(w, targetY); drsCtx.stroke();
     drsCtx.setLineDash([]);
 
-    // FPS line (emerald-400)
-    drsCtx.strokeStyle = '#34d399';
+    // FPS line (cool sky-blue)
+    drsCtx.strokeStyle = '#93c5fd';
     drsCtx.lineWidth = 2;
     drsCtx.beginPath();
     fpsHist.forEach((f, i) => {
@@ -680,7 +676,7 @@ float liveFps   = FSR3.LiveFps;`
     });
     drsCtx.stroke();
 
-    // Upscale ratio line (zinc-100)
+    // Upscale ratio line (crisp white)
     drsCtx.strokeStyle = '#fafafa';
     drsCtx.lineWidth = 1.8;
     drsCtx.beginPath();
@@ -695,7 +691,7 @@ float liveFps   = FSR3.LiveFps;`
     drsCtx.fillStyle = '#d4d4d8';
     drsCtx.font = '500 12px "Inter", sans-serif';
     drsCtx.fillText(`FPS: ${curFps.toFixed(0)}    Ratio: ${drsRatio.toFixed(2)}x    ${combatTimer > 0 ? 'Heavy Combat Load' : 'Normal Load'}`, 8, 18);
-    drsCtx.fillStyle = '#34d399';
+    drsCtx.fillStyle = '#93c5fd';
     drsCtx.fillText('— Live FPS (Target 60)', 8, h - 6);
     drsCtx.fillStyle = '#fafafa';
     drsCtx.fillText('— Custom Upscale Ratio', 180, h - 6);
@@ -714,17 +710,17 @@ float liveFps   = FSR3.LiveFps;`
   requestAnimationFrame(loop);
 
   // =========================================================================
-  // 5. GPU MATRIX VENDOR FILTER
+  // 5. GPU MATRIX VENDOR FILTER (LIQUID GLASS CARD GRID)
   // =========================================================================
   document.querySelectorAll('#gpu-filters .gpu-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#gpu-filters .gpu-pill').forEach((b) => {
-        b.className = 'gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white';
+        b.className = 'gpu-pill rounded-lg px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white';
       });
-      btn.className = 'gpu-pill active rounded-lg bg-white px-3 py-1 text-xs font-semibold text-zinc-950';
+      btn.className = 'gpu-pill active rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition';
       const v = btn.dataset.vendor;
-      document.querySelectorAll('#gpu-tbody tr').forEach((tr) => {
-        tr.style.display = (v === 'all' || tr.dataset.vendor === v) ? '' : 'none';
+      document.querySelectorAll('#gpu-grid > [data-vendor]').forEach((card) => {
+        card.style.display = (v === 'all' || card.dataset.vendor === v) ? '' : 'none';
       });
     });
   });
