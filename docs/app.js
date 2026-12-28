@@ -21,61 +21,132 @@
   });
 
   // =========================================================================
-  // 1. REAL UNITY 6 IMAGE BEFORE/AFTER COMPARISON SLIDER
+  // 1. REAL UNITY 6 IMAGE BEFORE/AFTER COMPARISON SLIDER (100% REAL CAPTURES)
   // =========================================================================
   const stage = document.getElementById('compare-stage');
   const leftClip = document.getElementById('left-clip');
   const handle = document.getElementById('split-handle');
-  const imgLow = document.getElementById('img-low');
-  const imgFsr = document.getElementById('img-fsr');
-  const rcasMatrix = document.getElementById('rcas-matrix');
+  const imgLeft = document.getElementById('img-left');
+  const imgRight = document.getElementById('img-right');
   const zoomBtn = document.getElementById('toggle-zoom');
   const zoomLabel = document.getElementById('zoom-label');
+  const benchBarsEl = document.getElementById('bench-bars');
+
+  // Exact real-benchmark.json fallback (so file:// preview also has real data)
+  let benchData = {
+    gpu: 'Radeon RX 5500',
+    api: 'Direct3D12',
+    unityVersion: '6000.3.18f1',
+    scene: 'OasisScene (Unity 6 URP)',
+    amdVersion: '3.1.4',
+    modes: {
+      Native:      { label: 'Native (FSR Off)', file: 'assets/compare-native.png',      ratio: 1.0, fps: 46.8, ms: 21.36, renderW: 1920, renderH: 1080, displayW: 1920, displayH: 1080 },
+      Quality:     { label: 'Quality 1.5x',     file: 'assets/compare-quality.png',     ratio: 1.5, fps: 50.1, ms: 19.95, renderW: 1280, renderH: 720,  displayW: 1920, displayH: 1080 },
+      Balanced:    { label: 'Balanced 1.7x',    file: 'assets/compare-balanced.png',    ratio: 1.7, fps: 52.2, ms: 19.16, renderW: 1129, renderH: 635,  displayW: 1920, displayH: 1080 },
+      Performance: { label: 'Performance 2.0x', file: 'assets/compare-performance.png', ratio: 2.0, fps: 54.4, ms: 18.39, renderW: 960,  renderH: 540,  displayW: 1920, displayH: 1080 },
+      UltraPerf:   { label: 'UltraPerf 3.0x',   file: 'assets/compare-ultraperf.png',   ratio: 3.0, fps: 59.3, ms: 16.85, renderW: 640,  renderH: 360,  displayW: 1920, displayH: 1080 }
+    }
+  };
 
   const cmp = {
     split: 0.5,
-    mode: 'Quality',
-    ratio: 1.5,
-    rcas: 0.8,
-    mipBias: true,
-    reactive: true,
+    leftMode: 'Native',
+    rightMode: 'Quality',
     zoomed: false,
     dragging: false
   };
 
+  function syncModePills() {
+    document.querySelectorAll('#left-pills .l-pill').forEach((b) => {
+      const active = b.dataset.mode === cmp.leftMode;
+      b.className = active
+        ? 'l-pill active rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition'
+        : 'l-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100';
+    });
+    document.querySelectorAll('#quality-pills .q-pill').forEach((b) => {
+      const active = b.dataset.mode === cmp.rightMode;
+      b.className = active
+        ? 'q-pill active rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition'
+        : 'q-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100';
+    });
+  }
+
+  function renderBenchBars() {
+    if (!benchBarsEl) return;
+    const modes = benchData.modes;
+    const keys = ['Native', 'Quality', 'Balanced', 'Performance', 'UltraPerf'];
+    const maxFps = Math.max(...keys.map((k) => modes[k].fps));
+    const nativeFps = modes.Native.fps;
+
+    benchBarsEl.innerHTML = keys.map((k) => {
+      const m = modes[k];
+      const pct = Math.max(12, Math.round((m.fps / maxFps) * 100));
+      const gain = ((m.fps - nativeFps) / nativeFps) * 100;
+      const gainText = k === 'Native' ? 'Baseline' : `+${gain.toFixed(1)}%`;
+      const isSelected = k === cmp.rightMode;
+      return `
+        <button data-bench-mode="${k}" class="group flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition ${
+          isSelected ? 'border-zinc-600 bg-zinc-900/90' : 'border-zinc-800/80 bg-zinc-950/70 hover:border-zinc-700'
+        }">
+          <div class="w-32 shrink-0 text-xs font-medium ${isSelected ? 'text-zinc-50' : 'text-zinc-300'}">${m.label}</div>
+          <div class="w-24 shrink-0 font-mono text-[11px] text-zinc-500">${m.renderW}×${m.renderH}</div>
+          <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
+            <div class="h-full rounded-full transition-all duration-300 ${k === 'Native' ? 'bg-zinc-500' : 'bg-emerald-400'}" style="width: ${pct}%"></div>
+          </div>
+          <div class="w-36 shrink-0 text-right font-mono text-xs">
+            <span class="font-semibold ${k === 'Native' ? 'text-zinc-200' : 'text-emerald-400'}">${m.fps.toFixed(1)} FPS</span>
+            <span class="ml-1.5 text-[11px] text-zinc-500">(${gainText})</span>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    benchBarsEl.querySelectorAll('button[data-bench-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cmp.rightMode = btn.dataset.benchMode;
+        syncModePills();
+        updateCompareVisuals();
+      });
+    });
+  }
+
   function updateCompareVisuals() {
-    const rw = Math.round(1920 / cmp.ratio);
-    const rh = Math.round(1080 / cmp.ratio);
-    const saved = Math.round((1 - (rw * rh) / (1920 * 1080)) * 100);
-    const gain = Math.round((cmp.ratio - 1) * 95);
-    const mip = cmp.ratio > 1.01 ? (-Math.log2(cmp.ratio)).toFixed(2) : '0.00';
+    const L = benchData.modes[cmp.leftMode];
+    const R = benchData.modes[cmp.rightMode];
+    const nativeFps = benchData.modes.Native.fps;
+    if (!L || !R) return;
 
-    // Left (Raw Low-Res Bilinear): blur scales realistically with downscale ratio
-    const lowBlur = Math.max(0.6, (cmp.ratio - 0.85) * 2.4);
-    imgLow.style.filter = `blur(${lowBlur.toFixed(2)}px) saturate(0.92) contrast(0.95)`;
+    // Swap REAL Unity 6 GPU-captured PNGs — ZERO CSS blur or sharpen filters!
+    if (imgLeft.getAttribute('src') !== L.file) imgLeft.setAttribute('src', L.file);
+    if (imgRight.getAttribute('src') !== R.file) imgRight.setAttribute('src', R.file);
+    imgLeft.style.filter = 'none';
+    imgRight.style.filter = 'none';
 
-    // Right (OpenFSR3/4): RCAS sharpening kernel + Mip-Bias micro-detail
-    const k = (cmp.rcas * 0.34).toFixed(3);
-    const center = (1 + 4 * parseFloat(k)).toFixed(3);
-    rcasMatrix.setAttribute('kernelMatrix', `0 -${k} 0 -${k} ${center} -${k} 0 -${k} 0`);
+    const saved = Math.round((1 - (R.renderW * R.renderH) / (R.displayW * R.displayH)) * 100);
+    const gainPct = ((R.fps - nativeFps) / nativeFps) * 100;
 
-    const fsrBlur = cmp.mipBias ? 0 : Math.max(0, (cmp.ratio - 1) * 0.55);
-    const fsrContrast = 1 + cmp.rcas * 0.08 + (cmp.mipBias ? 0.03 : 0);
-    const useSvgSharpen = cmp.rcas > 0.05 ? 'url(#rcas-filter) ' : '';
-    imgFsr.style.filter = `${useSvgSharpen}blur(${fsrBlur.toFixed(2)}px) contrast(${fsrContrast.toFixed(2)})`;
-
-    document.getElementById('metric-render').textContent = `${rw} × ${rh}`;
-    document.getElementById('metric-saved').textContent = `${saved}%`;
-    document.getElementById('metric-gain').textContent = gain > 0 ? `+${gain}% FPS` : 'Native AA';
-    document.getElementById('rcas-val').textContent = cmp.rcas.toFixed(2);
-    document.getElementById('mipbias-val').textContent = mip;
-
+    document.getElementById('left-badge-title').textContent =
+      cmp.leftMode === 'Native' ? L.label : `AMD FSR (${L.label})`;
     document.getElementById('left-badge-sub').textContent =
-      `${rw}×${rh} Bilinear · Soft Mips · No RCAS`;
+      `${L.renderW}×${L.renderH} → ${L.displayW}×${L.displayH} · ${L.fps.toFixed(1)} FPS · ${L.ms.toFixed(2)} ms`;
+
     document.getElementById('right-badge-title').textContent =
-      `OpenFSR (${cmp.mode} ${cmp.ratio.toFixed(1)}×)`;
+      cmp.rightMode === 'Native' ? R.label : `AMD FSR (${R.label})`;
     document.getElementById('right-badge-sub').textContent =
-      `1920×1080 · RCAS ${cmp.rcas.toFixed(2)} · Mip ${cmp.mipBias ? mip : 'Off'} · Reactive ${cmp.reactive ? 'On' : 'Off'}`;
+      `${R.renderW}×${R.renderH} → ${R.displayW}×${R.displayH} · ${R.fps.toFixed(1)} FPS · ${R.ms.toFixed(2)} ms`;
+
+    document.getElementById('metric-render').textContent = `${R.renderW} × ${R.renderH}`;
+    document.getElementById('metric-fps').textContent = `${R.fps.toFixed(1)} FPS`;
+    document.getElementById('metric-ms').textContent = `${R.ms.toFixed(2)} ms`;
+    document.getElementById('metric-saved').textContent =
+      cmp.rightMode === 'Native' ? '0% (Native Baseline)' : `${saved}% (+${gainPct.toFixed(1)}% FPS)`;
+
+    const envEl = document.getElementById('bench-env-text');
+    if (envEl) envEl.textContent = `${benchData.gpu} · ${benchData.api} · ${benchData.scene}`;
+    const metaEl = document.getElementById('bench-meta');
+    if (metaEl) metaEl.textContent = `${benchData.gpu} · ${benchData.api} · Unity ${benchData.unityVersion} · AMD FSR ${benchData.amdVersion}`;
+
+    renderBenchBars();
   }
 
   function setSplit(e) {
@@ -94,38 +165,41 @@
   window.addEventListener('touchmove', (e) => { if (cmp.dragging) setSplit(e); }, { passive: true });
   window.addEventListener('touchend', () => { cmp.dragging = false; });
 
-  document.querySelectorAll('#quality-pills .q-pill').forEach((btn) => {
+  document.querySelectorAll('#left-pills .l-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#quality-pills .q-pill').forEach((b) => {
-        b.classList.remove('active', 'bg-zinc-100', 'text-zinc-950', 'font-semibold');
-        b.classList.add('text-zinc-400', 'font-medium');
-      });
-      btn.classList.add('active', 'bg-zinc-100', 'text-zinc-950', 'font-semibold');
-      btn.classList.remove('text-zinc-400', 'font-medium');
-      cmp.mode = btn.dataset.mode;
-      cmp.ratio = parseFloat(btn.dataset.ratio);
+      cmp.leftMode = btn.dataset.mode;
+      syncModePills();
       updateCompareVisuals();
     });
   });
 
-  document.getElementById('rcas-slider').addEventListener('input', (e) => {
-    cmp.rcas = parseFloat(e.target.value);
-    updateCompareVisuals();
+  document.querySelectorAll('#quality-pills .q-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      cmp.rightMode = btn.dataset.mode;
+      syncModePills();
+      updateCompareVisuals();
+    });
   });
-  document.getElementById('toggle-mipbias').addEventListener('change', (e) => {
-    cmp.mipBias = e.target.checked;
-    updateCompareVisuals();
-  });
-  document.getElementById('toggle-reactive').addEventListener('change', (e) => {
-    cmp.reactive = e.target.checked;
-    updateCompareVisuals();
-  });
+
   zoomBtn.addEventListener('click', () => {
     cmp.zoomed = !cmp.zoomed;
-    imgLow.classList.toggle('zoomed', cmp.zoomed);
-    imgFsr.classList.toggle('zoomed', cmp.zoomed);
-    zoomLabel.textContent = `2× Detail Zoom: ${cmp.zoomed ? 'On' : 'Off'}`;
+    imgLeft.classList.toggle('zoomed', cmp.zoomed);
+    imgRight.classList.toggle('zoomed', cmp.zoomed);
+    zoomLabel.textContent = `2× Pixel Zoom: ${cmp.zoomed ? 'On' : 'Off'}`;
   });
+
+  // Load live real-benchmark.json (with fallback already populated above)
+  fetch('assets/real-benchmark.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((json) => {
+      if (json && json.modes && json.modes.Native) {
+        benchData = json;
+        updateCompareVisuals();
+      }
+    })
+    .catch(() => {});
+
+  syncModePills();
   updateCompareVisuals();
 
   // =========================================================================

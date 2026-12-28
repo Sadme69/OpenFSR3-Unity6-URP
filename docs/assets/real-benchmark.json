@@ -1,0 +1,14 @@
+{
+  "gpu": "Radeon RX 5500",
+  "api": "Direct3D12",
+  "unityVersion": "6000.3.18f1",
+  "scene": "OasisScene (Unity 6 URP)",
+  "amdVersion": "3.1.4",
+  "modes": {
+    "Native": { "label": "Native (FSR Off)", "file": "assets/compare-native.png", "ratio": 1.00, "fps": 46.8, "ms": 21.36, "renderW": 1920, "renderH": 1080, "displayW": 1920, "displayH": 1080 },
+    "Quality": { "label": "Quality 1.5x", "file": "assets/compare-quality.png", "ratio": 1.50, "fps": 50.1, "ms": 19.95, "renderW": 1280, "renderH": 720, "displayW": 1920, "displayH": 1080 },
+    "Balanced": { "label": "Balanced 1.7x", "file": "assets/compare-balanced.png", "ratio": 1.70, "fps": 52.2, "ms": 19.16, "renderW": 1129, "renderH": 635, "displayW": 1920, "displayH": 1080 },
+    "Performance": { "label": "Performance 2.0x", "file": "assets/compare-performance.png", "ratio": 2.00, "fps": 54.4, "ms": 18.39, "renderW": 960, "renderH": 540, "displayW": 1920, "displayH": 1080 },
+    "UltraPerf": { "label": "UltraPerf 3.0x", "file": "assets/compare-ultraperf.png", "ratio": 3.00, "fps": 59.3, "ms": 16.85, "renderW": 640, "renderH": 360, "displayW": 1920, "displayH": 1080 }
+  }
+}
