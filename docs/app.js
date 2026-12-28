@@ -147,12 +147,12 @@
     document.getElementById('left-badge-title').textContent =
       cmp.leftMode === 'Native' ? L.label : `AMD FSR (${L.label})`;
     document.getElementById('left-badge-sub').textContent =
-      `${L.renderW}×${L.renderH} → ${L.displayW}×${L.displayH} · ${L.fps.toFixed(1)} FPS · ${L.ms.toFixed(2)} ms`;
+      `${L.renderW}×${L.renderH} at ${L.fps.toFixed(1)} FPS (${L.ms.toFixed(2)} ms)`;
 
     document.getElementById('right-badge-title').textContent =
       cmp.rightMode === 'Native' ? R.label : `AMD FSR (${R.label})`;
     document.getElementById('right-badge-sub').textContent =
-      `${R.renderW}×${R.renderH} → ${R.displayW}×${R.displayH} · ${R.fps.toFixed(1)} FPS · ${R.ms.toFixed(2)} ms`;
+      `${R.renderW}×${R.renderH} → ${R.displayH}p at ${R.fps.toFixed(1)} FPS (${R.ms.toFixed(2)} ms)`;
 
     document.getElementById('metric-render').textContent = `${R.renderW} × ${R.renderH}`;
     document.getElementById('metric-fps').textContent = `${R.fps.toFixed(1)} FPS`;
@@ -161,9 +161,9 @@
       cmp.rightMode === 'Native' ? '0% (Native Baseline)' : `${saved}% (+${gainPct.toFixed(1)}% FPS)`;
 
     const envEl = document.getElementById('bench-env-text');
-    if (envEl) envEl.textContent = `${benchData.gpu} · ${benchData.api} · ${benchData.scene}`;
+    if (envEl) envEl.textContent = `${benchData.gpu} (${benchData.api}, ${benchData.scene})`;
     const metaEl = document.getElementById('bench-meta');
-    if (metaEl) metaEl.textContent = `${benchData.gpu} · ${benchData.api} · Unity ${benchData.unityVersion} · AMD FSR ${benchData.amdVersion}`;
+    if (metaEl) metaEl.textContent = `${benchData.gpu} on ${benchData.api} (Unity ${benchData.unityVersion}, AMD FSR ${benchData.amdVersion})`;
 
     renderBenchBars();
   }
@@ -404,85 +404,85 @@
     {
       id: 'rcas',
       name: 'RCAS Sharpening',
-      field: 'enableRCAS · sharpness (0.0–1.0)',
-      path: 'FSR3RendererFeature → Settings → FSR 3.1.3 Super Resolution',
+      summary: 'Restores fine foliage and rock detail after upscaling',
+      path: 'Super Resolution settings in FSR3RendererFeature',
       desc: 'AMD Robust Contrast Adaptive Sharpening restores micro-detail on palm leaves, rock crevices, and foliage edges after temporal upscaling without haloing. Toggle the real Unity 6 captures above to compare RCAS Off (0.0) vs RCAS Max (1.0) at Quality 1.5×.',
-      def: 'enableRCAS = true, sharpness = 0.80',
+      def: 'Enabled at 0.80 sharpness',
       perf: '~0.15 ms GPU cost',
       api: 'FSR3.SetSharpness(0.8f);',
       views: [
-        { label: 'RCAS On (1.0)', img: 'assets/setting-rcas-max.png', cap: 'Real Unity 6 Capture · Quality 1.5× · AMD RCAS = 1.0 (Sharp edges & foliage)' },
-        { label: 'RCAS Off (0.0)', img: 'assets/setting-rcas-off.png', cap: 'Real Unity 6 Capture · Quality 1.5× · AMD RCAS = Off (Softer reconstruction)' }
+        { label: 'RCAS On (1.0)', img: 'assets/setting-rcas-max.png', cap: 'Quality 1.5× with AMD RCAS at 1.0 — sharp edges and foliage' },
+        { label: 'RCAS Off (0.0)', img: 'assets/setting-rcas-off.png', cap: 'Quality 1.5× with AMD RCAS disabled — softer reconstruction' }
       ]
     },
     {
       id: 'reactive',
       name: 'Auto Reactive Mask',
-      field: 'enableAutoReactiveMask · reactiveScale',
-      path: 'FSR3RendererFeature → Settings → Auto Reactive Mask',
+      summary: 'Eliminates ghosting on water, glass, and particles',
+      path: 'Auto Reactive Mask section in FSR3RendererFeature',
       desc: 'Runs AMD GenerateReactiveMask (opaque vs transparent color delta) to identify water sparkles, glass, foliage alpha, and particles that lack accurate motion vectors — eliminating temporal ghosting trails. Inspect the live heatmap buffer vs final render above.',
-      def: 'false (opt-in to skip CopyColor)',
+      def: 'Off by default (opt-in)',
       perf: '+0.3 ms (CopyColor + mask pass)',
       api: 'FSR3.SetAutoReactiveMask(true, 0.5f);',
       views: [
-        { label: 'Live Reactive Heatmap', img: 'assets/setting-debug-reactive.png', cap: 'Real Unity 6 Debug Buffer · Auto Reactive Mask glowing on water sparkles & palm edges' },
-        { label: 'Final Output (Reactive On)', img: 'assets/setting-reactive-on.png', cap: 'Real Unity 6 Capture · Quality 1.5× with Auto Reactive Mask active' }
+        { label: 'Live Reactive Heatmap', img: 'assets/setting-debug-reactive.png', cap: 'Live Auto Reactive Mask buffer glowing on water sparkles and palm edges' },
+        { label: 'Final Output (Reactive On)', img: 'assets/setting-reactive-on.png', cap: 'Quality 1.5× final output with Auto Reactive Mask active' }
       ]
     },
     {
       id: 'quality',
       name: 'Quality Mode & Scale',
-      field: 'qualityMode · customUpscaleRatio',
-      path: 'FSR3RendererFeature → Settings → FSR 3.1.3 Super Resolution',
+      summary: 'Balances internal render resolution and frame rate',
+      path: 'Super Resolution settings in FSR3RendererFeature',
       desc: 'Controls the internal render resolution fed into AMD FSR (from 1.0× NativeAA down to 3.0× UltraPerformance) and automatically sets URP renderScale when autoConfigureRenderScale is checked. Compare real Quality 1.5× vs UltraPerf 3.0× captures above.',
-      def: 'FSR3QualityMode.Quality (1.5×)',
+      def: 'Quality (1.5× upscale)',
       perf: '+7% to +27% real FPS (RX 5500)',
       api: 'FSR3.SetQualityMode(FSR3QualityMode.Quality);',
       views: [
-        { label: 'Quality 1.5× (50.1 FPS)', img: 'assets/compare-quality.png', cap: 'Real Unity 6 Capture · 1280×720 → 1920×1080 · 50.1 FPS (19.95 ms)' },
-        { label: 'UltraPerf 3.0× (59.3 FPS)', img: 'assets/compare-ultraperf.png', cap: 'Real Unity 6 Capture · 640×360 → 1920×1080 · 59.3 FPS (16.85 ms)' }
+        { label: 'Quality 1.5× (50.1 FPS)', img: 'assets/compare-quality.png', cap: 'Quality 1.5× (1280×720 → 1080p) running at 50.1 FPS' },
+        { label: 'UltraPerf 3.0× (59.3 FPS)', img: 'assets/compare-ultraperf.png', cap: 'UltraPerf 3.0× (640×360 → 1080p) running at 59.3 FPS' }
       ]
     },
     {
       id: 'debug',
       name: 'Diagnostic Debug Views',
-      field: 'debugView (ReactiveMask / DilatedDepth)',
-      path: 'FSR3RendererFeature → Settings → Advanced',
+      summary: 'Verify depth and reactive buffers directly in-engine',
+      path: 'Advanced section in FSR3RendererFeature',
       desc: 'Built-in visualizers to verify that your scene supplies valid depth, motion vectors, and reactive masks before shipping. Switch between the real Dilated Depth buffer and Reactive Mask captured straight from Unity 6.',
-      def: 'FSR3DebugView.None',
+      def: 'None (normal output)',
       perf: 'Editor / QA diagnostic only',
       api: 'settings.debugView = FSR3DebugView.DilatedDepth;',
       views: [
-        { label: 'Dilated Depth Buffer', img: 'assets/setting-debug-depth.png', cap: 'Real Unity 6 Debug Buffer · FSR3DebugView.DilatedDepth (reversed-Z depth dilation)' },
-        { label: 'Reactive Mask Buffer', img: 'assets/setting-debug-reactive.png', cap: 'Real Unity 6 Debug Buffer · FSR3DebugView.ReactiveMask' }
+        { label: 'Dilated Depth Buffer', img: 'assets/setting-debug-depth.png', cap: 'Live Dilated Depth buffer (reversed-Z depth dilation)' },
+        { label: 'Reactive Mask Buffer', img: 'assets/setting-debug-reactive.png', cap: 'Live Reactive Mask diagnostic buffer' }
       ]
     },
     {
       id: 'backend',
       name: 'Native DX12 / Vulkan & FG',
-      field: 'useOfficialAmdNativeDX12 · enableFrameGeneration',
-      path: 'FSR3RendererFeature → Settings → Backend & Frame Gen',
+      summary: 'Signed AMD SDK backends and DX12 Frame Generation',
+      path: 'Backend & Frame Generation sections in FSR3RendererFeature',
       desc: 'Uses AMD signed amd_fidelityfx_dx12.dll (or SDK v2.4.0 Redstone loader) on DX12 and amd_fidelityfx_vk.dll on Vulkan, with automatic Compute Shader fallback on DX11/Metal. Enabling Frame Generation auto-deploys the boot-time dxgi.dll proxy on Win64 DX12 builds.',
-      def: 'NativeDX12 = true, FrameGen = false',
+      def: 'Native DX12 On, Frame Gen Off',
       perf: 'Up to 2× FPS with Frame Gen',
       api: 'FSR3.SetFrameGeneration(true);',
       views: [
-        { label: 'Unity 6 Inspector View', img: 'assets/guide-inspector.png', cap: 'Unity 6.3 LTS Inspector · OFFICIAL AMD DX12 SDK — FSR 3.1.3 Upscaling ACTIVE' },
-        { label: 'In-Engine Output', img: 'assets/compare-quality.png', cap: 'Real Unity 6 Capture · AMD FSR 3.1.4 Native DX12 output' }
+        { label: 'Unity 6 Inspector View', img: 'assets/guide-inspector.png', cap: 'Unity 6.3 LTS Inspector showing AMD DX12 SDK active' },
+        { label: 'In-Engine Output', img: 'assets/compare-quality.png', cap: 'AMD FSR 3.1.4 Native DX12 upscaled output' }
       ]
     },
     {
       id: 'camera',
       name: 'Camera Jitter, Mip-Bias & DRS',
-      field: 'FSR3CameraJitter · FSR3MipBiasController · FSR3DynamicResolution',
-      path: 'Tools → AMD FidelityFX FSR 3 → Setup Main Camera',
+      summary: 'Halton jitter, sharp textures, and target-FPS scaling',
+      path: 'Tools → AMD FidelityFX FSR 3 menu',
       desc: 'Attach FSR3CameraJitter to your Main Camera for Halton sub-pixel jitter (disable Camera TAA so it does not double-jitter). Add FSR3MipBiasController for -log2(ratio) sharp textures and FSR3DynamicResolution to smoothly hold 60 FPS under load.',
-      def: '1-click via Tools → AMD FidelityFX FSR 3',
+      def: '1-click via Tools menu',
       perf: 'Zero-GC per frame',
       api: 'FSR3.ResetHistory();',
       views: [
-        { label: 'Main Camera Inspector', img: 'assets/guide-camera.png', cap: 'Unity 6.3 LTS MainCamera Inspector · Disable TAA and attach FSR3 components' },
-        { label: 'Native vs Quality', img: 'assets/compare-native.png', cap: 'Real Unity 6 Capture · OasisScene Native 1920×1080 reference' }
+        { label: 'Main Camera Inspector', img: 'assets/guide-camera.png', cap: 'MainCamera Inspector — disable TAA and attach FSR3 components' },
+        { label: 'Native Reference', img: 'assets/compare-native.png', cap: 'OasisScene Native 1920×1080 reference capture' }
       ]
     }
   ];
@@ -507,14 +507,14 @@
     const v = s.views[activeSubViewIdx] || s.views[0];
 
     settingListEl.innerHTML = settingWalkthrough.map((item, idx) => `
-      <button data-sidx="${idx}" class="flex w-full flex-col items-start px-4 py-3.5 text-left transition ${
+      <button data-sidx="${idx}" class="flex w-full flex-col items-start px-5 py-4 text-left transition ${
         idx === activeSettingIdx ? 'bg-white/10' : 'hover:bg-white/[0.04]'
       }">
         <div class="flex w-full items-center justify-between gap-2">
-          <span class="text-xs font-semibold ${idx === activeSettingIdx ? 'text-white' : 'text-zinc-200'}">${item.name}</span>
+          <span class="text-sm font-medium ${idx === activeSettingIdx ? 'text-white' : 'text-zinc-200'}">${item.name}</span>
           ${idx === activeSettingIdx ? '<span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>' : ''}
         </div>
-        <span class="mt-1 truncate font-mono text-[11px] text-zinc-400 max-w-full">${item.field}</span>
+        <span class="mt-1 text-xs leading-snug text-zinc-400">${item.summary}</span>
       </button>
     `).join('');
 
@@ -614,11 +614,11 @@ float liveFps   = FSR3.LiveFps;`
   const hudlessPill = document.getElementById('hudless-pill');
   document.getElementById('toggle-hudless-preview').addEventListener('change', (e) => {
     if (e.target.checked) {
-      hudlessPill.textContent = 'HUDLessColor: ON · Crosshair Locked Crisp';
-      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 font-mono text-[11px] text-emerald-300';
+      hudlessPill.textContent = 'HUD-less UI active — crosshair stays sharp';
+      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-emerald-300';
     } else {
-      hudlessPill.textContent = 'HUDLessColor: OFF · UI Interpolated by Optical Flow';
-      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 font-mono text-[11px] text-amber-300';
+      hudlessPill.textContent = 'HUD-less UI off — Optical Flow warps HUD';
+      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-amber-300';
     }
   });
 
@@ -692,9 +692,9 @@ float liveFps   = FSR3.LiveFps;`
     drsCtx.stroke();
 
     const curFps = fpsHist[fpsHist.length - 1];
-    drsCtx.fillStyle = '#a1a1aa';
-    drsCtx.font = '500 11px "JetBrains Mono", monospace';
-    drsCtx.fillText(`FPS: ${curFps.toFixed(0)}   ·   Ratio: ${drsRatio.toFixed(2)}x   ·   ${combatTimer > 0 ? 'HEAVY COMBAT LOAD' : 'Normal Load'}`, 8, 18);
+    drsCtx.fillStyle = '#d4d4d8';
+    drsCtx.font = '500 12px "Inter", sans-serif';
+    drsCtx.fillText(`FPS: ${curFps.toFixed(0)}    Ratio: ${drsRatio.toFixed(2)}x    ${combatTimer > 0 ? 'Heavy Combat Load' : 'Normal Load'}`, 8, 18);
     drsCtx.fillStyle = '#34d399';
     drsCtx.fillText('— Live FPS (Target 60)', 8, h - 6);
     drsCtx.fillStyle = '#fafafa';

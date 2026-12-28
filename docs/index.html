@@ -73,9 +73,11 @@
     <section class="mx-auto max-w-5xl px-4 pb-20 pt-20 sm:px-6 md:pt-28">
       <div class="mx-auto flex max-w-3xl flex-col items-center text-center">
         <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP/releases/tag/v2.0.0" target="_blank" rel="noopener"
-           class="glin-pill mb-7 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/25">
+           class="glin-pill mb-7 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/25">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-          <span>AMD FSR™ SDK v2.4.0 "Redstone" + v1.1.4 · MIT Licensed</span>
+          <span>AMD FSR™ SDK v2.4.0 "Redstone"</span>
+          <span class="h-3 w-px bg-white/15"></span>
+          <span class="text-zinc-400">MIT Open Source</span>
           <span class="text-zinc-400">→</span>
         </a>
 
@@ -113,19 +115,19 @@
         <div class="mt-12 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Verified Boost</div>
-            <div class="mt-1.5 font-mono text-lg font-semibold text-white">60 → 126 <span class="text-xs font-normal text-zinc-400">FPS</span></div>
+            <div class="mt-1.5 text-lg font-semibold tracking-tight text-white">60 → 126 <span class="text-xs font-normal text-zinc-400">FPS</span></div>
           </div>
           <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Unity 6 Pipelines</div>
-            <div class="mt-1.5 font-mono text-sm font-semibold text-white">Built-in · URP · HDRP</div>
+            <div class="mt-1.5 text-sm font-semibold tracking-tight text-white">Built-in, URP, HDRP</div>
           </div>
           <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Native Backends</div>
-            <div class="mt-1.5 font-mono text-lg font-semibold text-white">DX12 · Vulkan</div>
+            <div class="mt-1.5 text-lg font-semibold tracking-tight text-white">DX12 &amp; Vulkan</div>
           </div>
           <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Anti-Cheat Safe</div>
-            <div class="mt-1.5 font-mono text-lg font-semibold text-emerald-400">100% <span class="text-xs font-normal text-zinc-400">Upscaling</span></div>
+            <div class="mt-1.5 text-lg font-semibold tracking-tight text-emerald-400">100% <span class="text-xs font-normal text-zinc-400">Upscaling</span></div>
           </div>
         </div>
       </div>
@@ -138,7 +140,7 @@
           <div>
             <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Real Unity 6 Frame &amp; FPS Comparison</h2>
             <p class="mt-2 max-w-2xl text-sm text-zinc-300/80">
-              Every frame below is a <strong class="text-white">real 1920×1080 capture</strong> rendered by <code class="font-mono text-xs text-zinc-200">amd_fidelityfx_dx12.dll</code> in Unity 6 (<span id="bench-env-text">Radeon RX 5500 · Direct3D12 · OasisScene</span>) — zero simulated filters.
+              Every frame below is a <strong class="text-white">real 1920×1080 capture</strong> rendered by <code class="font-mono text-xs text-zinc-200">amd_fidelityfx_dx12.dll</code> in Unity 6 on <span id="bench-env-text">Radeon RX 5500 (Direct3D 12, OasisScene)</span> — zero simulated filters.
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -165,11 +167,11 @@
             <!-- Floating Liquid Glass Badges -->
             <div class="glin-badge pointer-events-none absolute left-4 top-4 rounded-xl px-3.5 py-2">
               <div id="left-badge-title" class="text-xs font-semibold text-white">Native (FSR Off)</div>
-              <div id="left-badge-sub" class="font-mono text-[11px] text-zinc-300">1920×1080 · 46.8 FPS · 21.36 ms</div>
+              <div id="left-badge-sub" class="mt-0.5 text-[11px] text-zinc-300">1920×1080 at 46.8 FPS (21.36 ms)</div>
             </div>
             <div class="glin-badge pointer-events-none absolute right-4 top-4 rounded-xl px-3.5 py-2 text-right">
               <div id="right-badge-title" class="text-xs font-semibold text-white">AMD FSR (Quality 1.5×)</div>
-              <div id="right-badge-sub" class="font-mono text-[11px] text-emerald-300">1280×720 → 1920×1080 · 50.1 FPS · 19.95 ms</div>
+              <div id="right-badge-sub" class="mt-0.5 text-[11px] text-emerald-300">1280×720 → 1080p at 50.1 FPS (19.95 ms)</div>
             </div>
 
             <!-- Liquid Glass Drag Handle -->
@@ -231,7 +233,7 @@
             <div class="mt-6 border-t border-white/10 pt-5">
               <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs font-medium text-zinc-200">Measured Unity 6 GPU Performance (Click any mode to inspect its real capture)</div>
-                <div id="bench-meta" class="font-mono text-[11px] text-zinc-400">Radeon RX 5500 · Direct3D12 · Unity 6000.3.18f1 · AMD FSR 3.1.4</div>
+                <div id="bench-meta" class="text-xs text-zinc-400">Radeon RX 5500 on Direct3D 12 (Unity 6000.3.18f1, AMD FSR 3.1.4)</div>
               </div>
               <div id="bench-bars" class="grid gap-2"></div>
             </div>
@@ -278,8 +280,8 @@
               <div>
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div id="setting-title" class="text-sm font-semibold text-white"></div>
-                    <div id="setting-path" class="font-mono text-[11px] text-zinc-400"></div>
+                    <div id="setting-title" class="text-base font-semibold text-white"></div>
+                    <div id="setting-path" class="mt-0.5 text-xs text-zinc-400"></div>
                   </div>
                   <div id="setting-subtabs" class="glin-tabs inline-flex rounded-xl p-0.5 text-xs"></div>
                 </div>
@@ -287,7 +289,7 @@
                 <div class="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black/50">
                   <img id="setting-img" src="assets/setting-rcas-max.png" alt="In-Engine Unity 6 Setting Preview"
                        class="h-full w-full cursor-zoom-in object-cover" />
-                  <div id="setting-caption" class="glin-badge pointer-events-none absolute bottom-3 left-3 rounded-xl px-3 py-1 font-mono text-[11px] text-zinc-100"></div>
+                  <div id="setting-caption" class="glin-badge pointer-events-none absolute bottom-3 left-3 rounded-xl px-3 py-1.5 text-xs text-zinc-100"></div>
                 </div>
 
                 <p id="setting-desc" class="mt-4 text-xs leading-relaxed text-zinc-300/90"></p>
@@ -411,8 +413,8 @@
             <div class="relative aspect-video w-full overflow-hidden bg-black/50">
               <img src="assets/compare-quality.png" alt="Real Unity 6 URP OasisScene captured with AMD FSR 3.1.4 Quality"
                    class="h-full w-full object-cover" />
-              <div id="hudless-pill" class="glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 font-mono text-[11px] text-emerald-300">
-                HUDLessColor: ON · Crosshair Locked Crisp
+              <div id="hudless-pill" class="glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 text-xs font-medium text-emerald-300">
+                HUD-less UI active — crosshair stays sharp
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 p-4">
@@ -481,56 +483,56 @@
                 <td class="px-5 py-3.5 font-medium text-white">RX 9000 Series (RDNA 4+)</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FSR 4.1.1 (FP8)</span></td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FG 4.0.2 + SC 4.0.0</span></td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
               </tr>
               <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
                 <td class="px-5 py-3.5 font-medium text-white">RX 7000 Series (RDNA 3)</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FSR 4.1+ (INT8)</span></td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
               </tr>
               <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
                 <td class="px-5 py-3.5 font-medium text-white">RX 6000 / 5000 / 500 / Vega</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5</span> <span class="text-xs text-zinc-400">(RDNA 2 ML 2027)</span></td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
               </tr>
               <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
                 <td class="px-5 py-3.5 font-medium text-white">RTX 20 / 30 / 40 / 50 Series</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
               </tr>
               <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
                 <td class="px-5 py-3.5 font-medium text-white">GTX 900 / 10-Series (Maxwell / Pascal)</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP32)</span></td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">GTX 10+ (Sync)</span></td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
               </tr>
               <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
                 <td class="px-5 py-3.5 font-medium text-white">GTX 700 (Kepler, SM 6.0)</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 font-mono text-xs text-amber-300">Auto Compute Fallback</span></td>
                 <td class="px-5 py-3.5 text-zinc-500">Not Supported</td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX11 · DX12 Fallback</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX11, DX12 Fallback</td>
               </tr>
               <tr data-vendor="intel" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-sky-400">Intel</td>
                 <td class="px-5 py-3.5 font-medium text-white">Arc A / B-Series &amp; Core Ultra</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, Vulkan, DX11</td>
               </tr>
               <tr data-vendor="intel" class="transition-colors hover:bg-white/[0.04]">
                 <td class="px-5 py-3.5 font-mono font-semibold text-sky-400">Intel</td>
                 <td class="px-5 py-3.5 font-medium text-white">Iris Xe / Legacy HD 4000–630</td>
                 <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Iris Xe Native</span> / <span class="font-mono text-xs text-amber-300">HD Fallback</span></td>
                 <td class="px-5 py-3.5 text-zinc-500">Iris Xe Sync / HD Off</td>
-                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · DX11</td>
+                <td class="px-5 py-3.5 text-xs text-zinc-300">DX12, DX11</td>
               </tr>
             </tbody>
           </table>
@@ -543,7 +545,7 @@
   <footer class="glin-divider relative z-10 py-10">
     <div class="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-4 text-xs text-zinc-400 sm:flex-row sm:items-center sm:px-6">
       <div>
-        <strong class="text-white">OpenFSR3/4 for Unity 6</strong> · MIT License · Independent community project powered by AMD's MIT-licensed AMD FSR™ SDK.
+        <strong class="text-white">OpenFSR3/4 for Unity 6</strong> — MIT License. Independent community integration powered by AMD's open-source FSR™ SDK.
       </div>
       <div class="flex items-center gap-5">
         <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP" target="_blank" rel="noopener" class="transition hover:text-white">GitHub</a>
