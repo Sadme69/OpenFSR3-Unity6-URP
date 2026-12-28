@@ -1,14 +1,33 @@
 (() => {
   'use strict';
 
-  // 21st.dev Spotlight Hover Tracking
-  document.querySelectorAll('.spotlight-card').forEach((card) => {
+  // GlinUI Liquid Glass Hover Tracking + Interactive Gradient Pointer Orb
+  document.querySelectorAll('.glin-card').forEach((card) => {
     card.addEventListener('mousemove', (e) => {
       const r = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${e.clientX - r.left}px`);
       card.style.setProperty('--my', `${e.clientY - r.top}px`);
     });
   });
+
+  const pointerOrb = document.getElementById('g-pointer-orb');
+  if (pointerOrb) {
+    let curX = window.innerWidth * 0.5;
+    let curY = window.innerHeight * 0.35;
+    let tgX = curX;
+    let tgY = curY;
+    window.addEventListener('mousemove', (e) => {
+      tgX = e.clientX;
+      tgY = e.clientY;
+    }, { passive: true });
+    const animateOrb = () => {
+      curX += (tgX - curX) * 0.06;
+      curY += (tgY - curY) * 0.06;
+      pointerOrb.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+      requestAnimationFrame(animateOrb);
+    };
+    requestAnimationFrame(animateOrb);
+  }
 
   // Copy Buttons
   document.querySelectorAll('.copy-btn[data-copy]').forEach((btn) => {
@@ -60,14 +79,14 @@
     document.querySelectorAll('#left-pills .l-pill').forEach((b) => {
       const active = b.dataset.mode === cmp.leftMode;
       b.className = active
-        ? 'l-pill active rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition'
-        : 'l-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100';
+        ? 'l-pill active rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-zinc-950 transition'
+        : 'l-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white';
     });
     document.querySelectorAll('#quality-pills .q-pill').forEach((b) => {
       const active = b.dataset.mode === cmp.rightMode;
       b.className = active
-        ? 'q-pill active rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition'
-        : 'q-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100';
+        ? 'q-pill active rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-zinc-950 transition'
+        : 'q-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white';
     });
   }
 
@@ -85,17 +104,17 @@
       const gainText = k === 'Native' ? 'Baseline' : `+${gain.toFixed(1)}%`;
       const isSelected = k === cmp.rightMode;
       return `
-        <button data-bench-mode="${k}" class="group flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition ${
-          isSelected ? 'border-zinc-600 bg-zinc-900/90' : 'border-zinc-800/80 bg-zinc-950/70 hover:border-zinc-700'
+        <button data-bench-mode="${k}" class="group flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
+          isSelected ? 'border-white/25 bg-white/10' : 'border-white/[0.08] bg-black/25 hover:border-white/20 hover:bg-white/[0.05]'
         }">
-          <div class="w-32 shrink-0 text-xs font-medium ${isSelected ? 'text-zinc-50' : 'text-zinc-300'}">${m.label}</div>
-          <div class="w-24 shrink-0 font-mono text-[11px] text-zinc-500">${m.renderW}×${m.renderH}</div>
-          <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
-            <div class="h-full rounded-full transition-all duration-300 ${k === 'Native' ? 'bg-zinc-500' : 'bg-emerald-400'}" style="width: ${pct}%"></div>
+          <div class="w-32 shrink-0 text-xs font-medium ${isSelected ? 'text-white' : 'text-zinc-200'}">${m.label}</div>
+          <div class="w-24 shrink-0 font-mono text-[11px] text-zinc-400">${m.renderW}×${m.renderH}</div>
+          <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div class="h-full rounded-full transition-all duration-300 ${k === 'Native' ? 'bg-white/45' : 'bg-gradient-to-r from-emerald-400 to-cyan-300'}" style="width: ${pct}%"></div>
           </div>
           <div class="w-36 shrink-0 text-right font-mono text-xs">
-            <span class="font-semibold ${k === 'Native' ? 'text-zinc-200' : 'text-emerald-400'}">${m.fps.toFixed(1)} FPS</span>
-            <span class="ml-1.5 text-[11px] text-zinc-500">(${gainText})</span>
+            <span class="font-semibold ${k === 'Native' ? 'text-zinc-100' : 'text-emerald-300'}">${m.fps.toFixed(1)} FPS</span>
+            <span class="ml-1.5 text-[11px] text-zinc-400">(${gainText})</span>
           </div>
         </button>
       `;
@@ -337,24 +356,24 @@
   const guideCards = document.getElementById('guide-cards');
   function renderGuide(pipe) {
     guideCards.innerHTML = guides[pipe].map((g) => `
-      <div class="spotlight-card flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
+      <div class="glin-card flex flex-col justify-between rounded-2xl">
         <div>
-          <div class="relative aspect-video w-full overflow-hidden border-b border-zinc-800 bg-zinc-950">
+          <div class="relative aspect-video w-full overflow-hidden border-b border-white/10 bg-black/50">
             <img src="${g.img}" alt="${g.imgCaption}" data-lightbox-src="${g.img}" data-lightbox-cap="${g.imgCaption}"
                  class="guide-zoom-img h-full w-full cursor-zoom-in object-cover object-top transition duration-300 hover:scale-[1.02]" />
-            <span class="pointer-events-none absolute bottom-2 right-2 rounded bg-zinc-950/85 px-2 py-0.5 font-mono text-[10px] text-zinc-300 backdrop-blur">Click to zoom</span>
+            <span class="glin-badge pointer-events-none absolute bottom-2 right-2 rounded-lg px-2 py-0.5 font-mono text-[10px] text-zinc-200">Click to zoom</span>
           </div>
           <div class="p-5 pb-0">
-            <h3 class="text-base font-semibold text-zinc-50">${g.title}</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-400">${g.desc}</p>
+            <h3 class="text-base font-semibold text-white">${g.title}</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300/80">${g.desc}</p>
           </div>
         </div>
         <div class="p-5 pt-4">
-          <div class="rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px]">
+          <div class="glin-inset rounded-xl p-3 font-mono text-[11px]">
             ${g.rows.map(([k, v]) => `
-              <div class="flex items-center justify-between gap-3 border-b border-zinc-800/70 py-1.5 last:border-b-0">
-                <span class="text-zinc-500">${k}</span>
-                <span class="text-zinc-200 text-right">${v}</span>
+              <div class="flex items-center justify-between gap-3 border-b border-white/[0.07] py-1.5 last:border-b-0">
+                <span class="text-zinc-400">${k}</span>
+                <span class="text-zinc-100 text-right">${v}</span>
               </div>
             `).join('')}
           </div>
@@ -370,9 +389,9 @@
   document.querySelectorAll('#pipeline-tabs .pipe-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#pipeline-tabs .pipe-tab').forEach((b) => {
-        b.className = 'pipe-tab rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100';
+        b.className = 'pipe-tab rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white';
       });
-      btn.className = 'pipe-tab active rounded-md bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition';
+      btn.className = 'pipe-tab active rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition';
       renderGuide(btn.dataset.pipeline);
     });
   });
@@ -489,13 +508,13 @@
 
     settingListEl.innerHTML = settingWalkthrough.map((item, idx) => `
       <button data-sidx="${idx}" class="flex w-full flex-col items-start px-4 py-3.5 text-left transition ${
-        idx === activeSettingIdx ? 'bg-zinc-900/90' : 'hover:bg-zinc-900/40'
+        idx === activeSettingIdx ? 'bg-white/10' : 'hover:bg-white/[0.04]'
       }">
         <div class="flex w-full items-center justify-between gap-2">
-          <span class="text-xs font-semibold ${idx === activeSettingIdx ? 'text-zinc-50' : 'text-zinc-300'}">${item.name}</span>
-          ${idx === activeSettingIdx ? '<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>' : ''}
+          <span class="text-xs font-semibold ${idx === activeSettingIdx ? 'text-white' : 'text-zinc-200'}">${item.name}</span>
+          ${idx === activeSettingIdx ? '<span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>' : ''}
         </div>
-        <span class="mt-1 truncate font-mono text-[11px] text-zinc-500 max-w-full">${item.field}</span>
+        <span class="mt-1 truncate font-mono text-[11px] text-zinc-400 max-w-full">${item.field}</span>
       </button>
     `).join('');
 
@@ -518,8 +537,8 @@
     settingApiEl.textContent = s.api;
 
     settingSubtabsEl.innerHTML = s.views.map((vw, vidx) => `
-      <button data-vidx="${vidx}" class="rounded px-2.5 py-1 font-medium transition ${
-        vidx === activeSubViewIdx ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
+      <button data-vidx="${vidx}" class="rounded-lg px-2.5 py-1 font-medium transition ${
+        vidx === activeSubViewIdx ? 'bg-white text-zinc-950 font-semibold' : 'text-zinc-300 hover:text-white'
       }">${vw.label}</button>
     `).join('');
 
@@ -576,11 +595,9 @@ float liveFps   = FSR3.LiveFps;`
   document.querySelectorAll('#api-tabs .api-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#api-tabs .api-tab').forEach((b) => {
-        b.classList.remove('active', 'bg-zinc-800', 'text-zinc-50');
-        b.classList.add('text-zinc-400');
+        b.className = 'api-tab rounded-lg px-2.5 py-1 font-medium text-zinc-300 hover:text-white';
       });
-      btn.classList.add('active', 'bg-zinc-800', 'text-zinc-50');
-      btn.classList.remove('text-zinc-400');
+      btn.className = 'api-tab active rounded-lg bg-white/95 px-2.5 py-1 font-semibold text-zinc-950';
       setApi(btn.dataset.api);
     });
   });
@@ -598,10 +615,10 @@ float liveFps   = FSR3.LiveFps;`
   document.getElementById('toggle-hudless-preview').addEventListener('change', (e) => {
     if (e.target.checked) {
       hudlessPill.textContent = 'HUDLessColor: ON · Crosshair Locked Crisp';
-      hudlessPill.className = 'absolute bottom-3 right-3 rounded-md border border-emerald-500/40 bg-zinc-950/85 px-2.5 py-1 font-mono text-[11px] text-emerald-400 backdrop-blur';
+      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 font-mono text-[11px] text-emerald-300';
     } else {
       hudlessPill.textContent = 'HUDLessColor: OFF · UI Interpolated by Optical Flow';
-      hudlessPill.className = 'absolute bottom-3 right-3 rounded-md border border-amber-500/40 bg-zinc-950/85 px-2.5 py-1 font-mono text-[11px] text-amber-300 backdrop-blur';
+      hudlessPill.className = 'glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 font-mono text-[11px] text-amber-300';
     }
   });
 
@@ -636,11 +653,10 @@ float liveFps   = FSR3.LiveFps;`
 
   function renderDrs() {
     const w = drsCanvas.width, h = drsCanvas.height;
-    drsCtx.fillStyle = '#09090b';
-    drsCtx.fillRect(0, 0, w, h);
+    drsCtx.clearRect(0, 0, w, h);
 
-    // Subtle zinc grid lines
-    drsCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+    // Subtle glass grid lines
+    drsCtx.strokeStyle = 'rgba(255,255,255,0.06)';
     drsCtx.lineWidth = 1;
     for (let y = 40; y < h - 24; y += 44) {
       drsCtx.beginPath(); drsCtx.moveTo(0, y); drsCtx.lineTo(w, y); drsCtx.stroke();
@@ -703,9 +719,9 @@ float liveFps   = FSR3.LiveFps;`
   document.querySelectorAll('#gpu-filters .gpu-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#gpu-filters .gpu-pill').forEach((b) => {
-        b.className = 'gpu-pill rounded-md px-3 py-1 text-xs font-medium text-zinc-400 hover:text-zinc-100';
+        b.className = 'gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white';
       });
-      btn.className = 'gpu-pill active rounded-md bg-zinc-50 px-3 py-1 text-xs font-semibold text-zinc-950';
+      btn.className = 'gpu-pill active rounded-lg bg-white px-3 py-1 text-xs font-semibold text-zinc-950';
       const v = btn.dataset.vendor;
       document.querySelectorAll('#gpu-tbody tr').forEach((tr) => {
         tr.style.display = (v === 'all' || tr.dataset.vendor === v) ? '' : 'none';

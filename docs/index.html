@@ -17,14 +17,6 @@
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-          colors: {
-            background: '#09090b',
-            foreground: '#fafafa',
-            card: '#0c0c0f',
-            muted: '#18181b',
-            'muted-foreground': '#a1a1aa',
-            border: '#27272a',
           }
         }
       }
@@ -32,127 +24,134 @@
   </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="bg-background text-foreground font-sans antialiased selection:bg-zinc-100 selection:text-zinc-950">
-  <!-- Subtle 21st.dev Dot Grid Background -->
-  <div class="fixed inset-0 dot-grid pointer-events-none z-0"></div>
-  <div class="fixed inset-x-0 top-0 h-[420px] hero-radial pointer-events-none z-0"></div>
+<body class="text-zinc-50 font-sans antialiased selection:bg-white selection:text-zinc-950">
+  <!-- shadcn.io Animated Shifting Gradient Mesh Background -->
+  <div class="gradient-bg" aria-hidden="true">
+    <div class="gradient-bg__blur">
+      <div class="g-orb g-orb-1"></div>
+      <div class="g-orb g-orb-2"></div>
+      <div class="g-orb g-orb-3"></div>
+      <div class="g-orb g-orb-4"></div>
+      <div class="g-orb g-orb-5"></div>
+      <div id="g-pointer-orb" class="g-orb g-orb-pointer"></div>
+    </div>
+    <div class="gradient-bg__vignette"></div>
+  </div>
 
-  <!-- shadcn/ui Sticky Header -->
-  <header class="sticky top-0 z-50 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md">
-    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+  <!-- GlinUI Floating Liquid Glass Navigation -->
+  <header class="sticky top-4 z-50 mx-auto max-w-5xl px-4">
+    <div class="glin-nav flex h-13 items-center justify-between rounded-2xl px-4 py-2.5 sm:px-5">
       <div class="flex items-center gap-6">
-        <a href="#" class="flex items-center gap-2.5 font-semibold tracking-tight text-zinc-50">
-          <span class="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-50 text-[11px] font-bold text-zinc-950">F4</span>
-          <span>OpenFSR3/4</span>
-          <span class="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-400">v2.0.0</span>
+        <a href="#" class="flex items-center gap-2.5 font-semibold tracking-tight text-white">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-white/95 text-[11px] font-bold text-zinc-950 shadow-sm">F4</span>
+          <span class="text-sm">OpenFSR3/4</span>
+          <span class="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-300">v2.0.0</span>
         </a>
-        <nav class="hidden md:flex items-center gap-5 text-sm text-zinc-400">
-          <a href="#compare" class="transition-colors hover:text-zinc-50 whitespace-nowrap">Visual Diff</a>
-          <a href="#guide" class="transition-colors hover:text-zinc-50 whitespace-nowrap">Unity Guide</a>
-          <a href="#features" class="transition-colors hover:text-zinc-50 whitespace-nowrap">Features</a>
-          <a href="#drs" class="transition-colors hover:text-zinc-50 whitespace-nowrap">Frame Gen &amp; DRS</a>
-          <a href="#matrix" class="transition-colors hover:text-zinc-50 whitespace-nowrap">GPU Matrix</a>
+        <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-zinc-300/85">
+          <a href="#compare" class="transition-colors hover:text-white whitespace-nowrap">Visual Diff</a>
+          <a href="#guide" class="transition-colors hover:text-white whitespace-nowrap">Unity Guide</a>
+          <a href="#features" class="transition-colors hover:text-white whitespace-nowrap">Features</a>
+          <a href="#drs" class="transition-colors hover:text-white whitespace-nowrap">Frame Gen &amp; DRS</a>
+          <a href="#matrix" class="transition-colors hover:text-white whitespace-nowrap">GPU Matrix</a>
         </nav>
       </div>
       <div class="flex items-center gap-2">
         <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP" target="_blank" rel="noopener"
-           class="inline-flex h-8 items-center rounded-md border border-zinc-800 bg-zinc-950 px-3 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-900 whitespace-nowrap">
+           class="glin-btn-glass inline-flex h-8 items-center rounded-xl px-3 text-xs font-medium whitespace-nowrap">
           GitHub
         </a>
         <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP/releases/tag/v2.0.0" target="_blank" rel="noopener"
-           class="inline-flex h-8 items-center rounded-md bg-zinc-50 px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 whitespace-nowrap">
-          Download v2.0.0
+           class="glin-btn-primary inline-flex h-8 items-center rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap">
+          Download
         </a>
       </div>
     </div>
   </header>
 
   <main class="relative z-10">
-    <!-- 21st.dev Centered Hero -->
-    <section class="mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 md:pt-24">
+    <!-- Minimalist Liquid Glass Hero -->
+    <section class="mx-auto max-w-5xl px-4 pb-20 pt-20 sm:px-6 md:pt-28">
       <div class="mx-auto flex max-w-3xl flex-col items-center text-center">
-        <!-- 21st.dev Shimmer Pill -->
         <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP/releases/tag/v2.0.0" target="_blank" rel="noopener"
-           class="shimmer-pill mb-6 inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-3.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700">
+           class="glin-pill mb-7 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-white/25">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
           <span>AMD FSR™ SDK v2.4.0 "Redstone" + v1.1.4 · MIT Licensed</span>
-          <span class="text-zinc-500">→</span>
+          <span class="text-zinc-400">→</span>
         </a>
 
-        <h1 class="bg-gradient-to-b from-zinc-50 via-zinc-100 to-zinc-400 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl md:text-6xl">
+        <h1 class="bg-gradient-to-b from-white via-white to-white/65 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl md:text-6xl">
           Native FSR 4 &amp; FSR 3 for Unity 6
         </h1>
-        <p class="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:text-lg">
-          Official AMD <span class="text-zinc-100 font-medium">ML FSR 4.1.1 + Frame Generation 4.0.2</span> (RDNA 4 / RDNA 3) and
-          <span class="text-zinc-100 font-medium">Analytical FSR 3.1.5 + FG 3.1.6</span> across
-          <span class="text-zinc-100 font-medium">Built-in, URP 17+ RenderGraph, and HDRP 17+</span> — with automatic DX11 &amp; Metal fallback.
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-zinc-300/85 sm:text-lg">
+          Official AMD <span class="font-medium text-white">ML FSR 4.1.1 + Frame Generation 4.0.2</span> and
+          <span class="font-medium text-white">Analytical FSR 3.1.5 + FG 3.1.6</span> across
+          <span class="font-medium text-white">Built-in, URP 17+ RenderGraph, and HDRP 17+</span> — with automatic DX11 &amp; Metal fallback.
         </p>
 
-        <!-- Primary shadcn Buttons -->
-        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <a href="#compare" class="inline-flex h-10 items-center justify-center rounded-md bg-zinc-50 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200">
+        <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
+          <a href="#compare" class="glin-btn-primary inline-flex h-10 items-center justify-center rounded-xl px-5 text-sm font-semibold">
             Explore Visual Comparison
           </a>
-          <a href="#guide" class="inline-flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-5 text-sm font-medium text-zinc-100 transition hover:bg-zinc-900">
-            Visual Unity Setup Guide
+          <a href="#guide" class="glin-btn-glass inline-flex h-10 items-center justify-center rounded-xl px-5 text-sm font-medium">
+            In-Engine Unity Guide
           </a>
         </div>
 
-        <!-- shadcn Command-style UPM Copy Input -->
-        <div class="mt-7 flex w-full max-w-xl items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900/70 p-1.5 pl-3 backdrop-blur">
+        <!-- GlinUI Liquid Glass UPM Copy Bar -->
+        <div class="glin-card mt-8 flex w-full max-w-xl items-center justify-between gap-2 rounded-2xl p-1.5 pl-3.5">
           <div class="flex min-w-0 items-center gap-2.5">
-            <span class="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-zinc-300">UPM</span>
-            <code class="truncate font-mono text-xs text-zinc-300">https://github.com/Sadme69/OpenFSR3-Unity6-URP.git</code>
+            <span class="shrink-0 rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">UPM</span>
+            <code class="truncate font-mono text-xs text-zinc-200">https://github.com/Sadme69/OpenFSR3-Unity6-URP.git</code>
           </div>
           <button data-copy="https://github.com/Sadme69/OpenFSR3-Unity6-URP.git"
-                  class="copy-btn shrink-0 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800">
+                  class="copy-btn glin-btn-glass shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium">
             Copy URL
           </button>
         </div>
 
-        <!-- Minimal shadcn Metric Bar -->
-        <div class="mt-10 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5 text-left">
+        <!-- Minimalist Glass Metric Bar -->
+        <div class="mt-12 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Verified Boost</div>
-            <div class="mt-1 font-mono text-xl font-bold text-zinc-50">60 → 126 <span class="text-xs font-normal text-zinc-400">FPS</span></div>
+            <div class="mt-1.5 font-mono text-lg font-semibold text-white">60 → 126 <span class="text-xs font-normal text-zinc-400">FPS</span></div>
           </div>
-          <div class="rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5 text-left">
+          <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Unity 6 Pipelines</div>
-            <div class="mt-1 font-mono text-xl font-bold text-zinc-50">Built-in · URP · HDRP</div>
+            <div class="mt-1.5 font-mono text-sm font-semibold text-white">Built-in · URP · HDRP</div>
           </div>
-          <div class="rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5 text-left">
+          <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Native Backends</div>
-            <div class="mt-1 font-mono text-xl font-bold text-zinc-50">DX12 · Vulkan</div>
+            <div class="mt-1.5 font-mono text-lg font-semibold text-white">DX12 · Vulkan</div>
           </div>
-          <div class="rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5 text-left">
+          <div class="glin-card rounded-2xl p-4 text-left">
             <div class="text-[11px] font-medium text-zinc-400">Anti-Cheat Safe</div>
-            <div class="mt-1 font-mono text-xl font-bold text-emerald-400">100% <span class="text-xs font-normal text-zinc-400">Upscaling</span></div>
+            <div class="mt-1.5 font-mono text-lg font-semibold text-emerald-400">100% <span class="text-xs font-normal text-zinc-400">Upscaling</span></div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- SECTION 1: REAL UNITY 6 IMAGE COMPARISON SLIDER (100% REAL CAPTURES, ZERO CSS BLUR) -->
-    <section id="compare" class="border-t border-zinc-800/80 py-16 md:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="compare" class="glin-divider py-20">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">Real Unity 6 Frame &amp; FPS Comparison</h2>
-            <p class="mt-2 max-w-2xl text-sm text-zinc-400">
-              Every frame below is a <strong class="text-zinc-200">real 1920×1080 capture</strong> rendered by <code class="font-mono text-xs text-zinc-300">amd_fidelityfx_dx12.dll</code> in Unity 6 (<span id="bench-env-text">Radeon RX 5500 · Direct3D12 · OasisScene</span>) — zero simulated filters.
+            <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Real Unity 6 Frame &amp; FPS Comparison</h2>
+            <p class="mt-2 max-w-2xl text-sm text-zinc-300/80">
+              Every frame below is a <strong class="text-white">real 1920×1080 capture</strong> rendered by <code class="font-mono text-xs text-zinc-200">amd_fidelityfx_dx12.dll</code> in Unity 6 (<span id="bench-env-text">Radeon RX 5500 · Direct3D12 · OasisScene</span>) — zero simulated filters.
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <button id="toggle-zoom" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-3 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800">
+            <button id="toggle-zoom" class="glin-btn-glass inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium">
               <span id="zoom-label">2× Pixel Zoom: Off</span>
             </button>
           </div>
         </div>
 
-        <!-- shadcn Card Shell -->
-        <div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+        <!-- GlinUI Liquid Glass Showcase Shell -->
+        <div class="glin-card rounded-3xl">
           <!-- Interactive Image Compare Viewport -->
-          <div id="compare-stage" class="relative aspect-video w-full cursor-ew-resize select-none overflow-hidden bg-zinc-950">
+          <div id="compare-stage" class="relative aspect-video w-full cursor-ew-resize select-none overflow-hidden bg-black/50">
             <!-- Right / Base Layer: Real AMD FSR Mode Capture -->
             <img id="img-right" src="assets/compare-quality.png" alt="Real Unity 6 AMD FSR Capture"
                  class="compare-img absolute inset-0 h-full w-full object-cover transition-transform duration-200" draggable="false" />
@@ -163,78 +162,76 @@
                    class="compare-img absolute inset-0 h-full w-full object-cover transition-transform duration-200" draggable="false" />
             </div>
 
-            <!-- Floating shadcn Badges -->
-            <div class="pointer-events-none absolute left-4 top-4 rounded-lg border border-zinc-700/80 bg-zinc-950/85 px-3 py-1.5 backdrop-blur-md">
-              <div id="left-badge-title" class="text-xs font-semibold text-zinc-100">Native (FSR Off)</div>
-              <div id="left-badge-sub" class="font-mono text-[11px] text-zinc-400">1920×1080 · 46.8 FPS · 21.36 ms</div>
+            <!-- Floating Liquid Glass Badges -->
+            <div class="glin-badge pointer-events-none absolute left-4 top-4 rounded-xl px-3.5 py-2">
+              <div id="left-badge-title" class="text-xs font-semibold text-white">Native (FSR Off)</div>
+              <div id="left-badge-sub" class="font-mono text-[11px] text-zinc-300">1920×1080 · 46.8 FPS · 21.36 ms</div>
             </div>
-            <div class="pointer-events-none absolute right-4 top-4 rounded-lg border border-zinc-700/80 bg-zinc-950/85 px-3 py-1.5 text-right backdrop-blur-md">
-              <div id="right-badge-title" class="text-xs font-semibold text-zinc-50">AMD FSR (Quality 1.5×)</div>
-              <div id="right-badge-sub" class="font-mono text-[11px] text-emerald-400">1280×720 → 1920×1080 · 50.1 FPS · 19.95 ms</div>
+            <div class="glin-badge pointer-events-none absolute right-4 top-4 rounded-xl px-3.5 py-2 text-right">
+              <div id="right-badge-title" class="text-xs font-semibold text-white">AMD FSR (Quality 1.5×)</div>
+              <div id="right-badge-sub" class="font-mono text-[11px] text-emerald-300">1280×720 → 1920×1080 · 50.1 FPS · 19.95 ms</div>
             </div>
 
-            <!-- 21st.dev Drag Handle -->
+            <!-- Liquid Glass Drag Handle -->
             <div id="split-handle" class="pointer-events-none absolute inset-y-0 z-20 -translate-x-1/2" style="left: 50%;">
-              <div class="h-full w-px bg-zinc-100/90 shadow-[0_0_12px_rgba(255,255,255,0.7)]"></div>
-              <div class="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-zinc-950/90 text-xs font-bold text-zinc-50 shadow-lg backdrop-blur">
+              <div class="h-full w-px bg-white/90 shadow-[0_0_16px_rgba(255,255,255,0.85)]"></div>
+              <div class="glin-badge absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-semibold text-white shadow-xl">
                 ⇆
               </div>
             </div>
           </div>
 
-          <!-- shadcn Controls Footer -->
-          <div class="border-t border-zinc-800 bg-zinc-900/40 p-5">
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <!-- Left Side Mode Selector -->
+          <!-- Liquid Glass Controls Footer -->
+          <div class="border-t border-white/10 p-6">
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div class="mb-2 text-xs font-medium text-zinc-400">Left Frame</div>
-                <div id="left-pills" class="inline-flex flex-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-1 gap-1">
-                  <button class="l-pill active rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition" data-mode="Native">Native</button>
-                  <button class="l-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="Quality">Quality</button>
-                  <button class="l-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="Balanced">Balanced</button>
-                  <button class="l-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="Performance">Perf</button>
-                  <button class="l-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="UltraPerf">UltraPerf</button>
+                <div id="left-pills" class="glin-tabs inline-flex flex-wrap rounded-xl p-1 gap-1">
+                  <button class="l-pill active rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-zinc-950 transition" data-mode="Native">Native</button>
+                  <button class="l-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="Quality">Quality</button>
+                  <button class="l-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="Balanced">Balanced</button>
+                  <button class="l-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="Performance">Perf</button>
+                  <button class="l-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="UltraPerf">UltraPerf</button>
                 </div>
               </div>
 
-              <!-- Right Side Mode Selector -->
               <div>
                 <div class="mb-2 text-xs font-medium text-zinc-400">Right Frame (AMD FSR 3.1.4 + RCAS 0.80)</div>
-                <div id="quality-pills" class="inline-flex flex-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-1 gap-1">
-                  <button class="q-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="Native">Native 1.0×</button>
-                  <button class="q-pill active rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition" data-mode="Quality">Quality 1.5×</button>
-                  <button class="q-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="Balanced">Balanced 1.7×</button>
-                  <button class="q-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="Performance">Performance 2.0×</button>
-                  <button class="q-pill rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-mode="UltraPerf">UltraPerf 3.0×</button>
+                <div id="quality-pills" class="glin-tabs inline-flex flex-wrap rounded-xl p-1 gap-1">
+                  <button class="q-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="Native">Native 1.0×</button>
+                  <button class="q-pill active rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-zinc-950 transition" data-mode="Quality">Quality 1.5×</button>
+                  <button class="q-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="Balanced">Balanced 1.7×</button>
+                  <button class="q-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="Performance">Performance 2.0×</button>
+                  <button class="q-pill rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:text-white" data-mode="UltraPerf">UltraPerf 3.0×</button>
                 </div>
               </div>
             </div>
 
             <!-- Live Real-Data Metrics Strip -->
-            <div class="mt-5 grid grid-cols-2 gap-3 border-t border-zinc-800/80 pt-4 sm:grid-cols-4">
+            <div class="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-4">
               <div>
-                <div class="text-[11px] uppercase tracking-wider text-zinc-500">Internal Render</div>
-                <div id="metric-render" class="font-mono text-sm font-semibold text-zinc-100">1280 × 720</div>
+                <div class="text-[11px] uppercase tracking-wider text-zinc-400">Internal Render</div>
+                <div id="metric-render" class="mt-0.5 font-mono text-sm font-semibold text-white">1280 × 720</div>
               </div>
               <div>
-                <div class="text-[11px] uppercase tracking-wider text-zinc-500">Measured GPU FPS</div>
-                <div id="metric-fps" class="font-mono text-sm font-semibold text-emerald-400">50.1 FPS</div>
+                <div class="text-[11px] uppercase tracking-wider text-zinc-400">Measured GPU FPS</div>
+                <div id="metric-fps" class="mt-0.5 font-mono text-sm font-semibold text-emerald-300">50.1 FPS</div>
               </div>
               <div>
-                <div class="text-[11px] uppercase tracking-wider text-zinc-500">Frame Time</div>
-                <div id="metric-ms" class="font-mono text-sm font-semibold text-zinc-100">19.95 ms</div>
+                <div class="text-[11px] uppercase tracking-wider text-zinc-400">Frame Time</div>
+                <div id="metric-ms" class="mt-0.5 font-mono text-sm font-semibold text-white">19.95 ms</div>
               </div>
               <div>
-                <div class="text-[11px] uppercase tracking-wider text-zinc-500">Shaded Pixels Saved</div>
-                <div id="metric-saved" class="font-mono text-sm font-semibold text-emerald-400">56% (+7.1% FPS)</div>
+                <div class="text-[11px] uppercase tracking-wider text-zinc-400">Shaded Pixels Saved</div>
+                <div id="metric-saved" class="mt-0.5 font-mono text-sm font-semibold text-emerald-300">56% (+7.1% FPS)</div>
               </div>
             </div>
 
-            <!-- Real GPU Benchmark Bars across all 5 captured modes -->
-            <div class="mt-5 border-t border-zinc-800/80 pt-4">
+            <!-- Real GPU Benchmark Bars -->
+            <div class="mt-6 border-t border-white/10 pt-5">
               <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs font-medium text-zinc-300">Measured Unity 6 GPU Performance (Click any mode to inspect its real capture)</div>
-                <div id="bench-meta" class="font-mono text-[11px] text-zinc-500">Radeon RX 5500 · Direct3D12 · Unity 6000.3.18f1 · AMD FSR 3.1.4</div>
+                <div class="text-xs font-medium text-zinc-200">Measured Unity 6 GPU Performance (Click any mode to inspect its real capture)</div>
+                <div id="bench-meta" class="font-mono text-[11px] text-zinc-400">Radeon RX 5500 · Direct3D12 · Unity 6000.3.18f1 · AMD FSR 3.1.4</div>
               </div>
               <div id="bench-bars" class="grid gap-2"></div>
             </div>
@@ -243,76 +240,71 @@
       </div>
     </section>
 
-    <!-- SECTION 2: VISUAL UNITY 6 HOW-TO-USE GUIDE -->
-    <section id="guide" class="border-t border-zinc-800/80 bg-zinc-950/60 py-16 md:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <!-- SECTION 2: VISUAL UNITY 6 HOW-TO-USE GUIDE & SETTING-BY-SETTING WALKTHROUGH -->
+    <section id="guide" class="glin-divider py-20">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">Step-by-Step Setup Inside Unity 6</h2>
-            <p class="mt-2 max-w-2xl text-sm text-zinc-400">
+            <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Step-by-Step Setup Inside Unity 6</h2>
+            <p class="mt-2 max-w-2xl text-sm text-zinc-300/80">
               Select your render pipeline below. One package automatically adapts to Built-in, URP 17+, and HDRP 17+ via conditional assemblies.
             </p>
           </div>
 
-          <!-- shadcn Pipeline Tabs -->
-          <div id="pipeline-tabs" class="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-1">
-            <button class="pipe-tab active rounded-md bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition" data-pipeline="urp">URP 17+ (RenderGraph)</button>
-            <button class="pipe-tab rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-pipeline="builtin">Built-in (BiRP)</button>
-            <button class="pipe-tab rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100" data-pipeline="hdrp">HDRP 17+ (CustomPass)</button>
+          <div id="pipeline-tabs" class="glin-tabs inline-flex rounded-xl p-1">
+            <button class="pipe-tab active rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition" data-pipeline="urp">URP 17+ (RenderGraph)</button>
+            <button class="pipe-tab rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white" data-pipeline="builtin">Built-in (BiRP)</button>
+            <button class="pipe-tab rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:text-white" data-pipeline="hdrp">HDRP 17+ (CustomPass)</button>
           </div>
         </div>
 
         <!-- 3-Step Visual Guide Cards with Real Unity 6 Editor Screenshots -->
-        <div id="guide-cards" class="grid gap-6 lg:grid-cols-3">
-          <!-- Populated dynamically per pipeline by app.js with real Unity 6 Editor screenshots -->
-        </div>
+        <div id="guide-cards" class="grid gap-6 lg:grid-cols-3"></div>
 
         <!-- Interactive Setting-by-Setting In-Engine Walkthrough -->
-        <div class="mt-10 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
-          <div class="border-b border-zinc-800 bg-zinc-900/50 px-6 py-4">
-            <h3 class="text-base font-semibold text-zinc-50">In-Engine Setting-by-Setting Walkthrough</h3>
-            <p class="mt-1 text-xs text-zinc-400">
-              Select any addon setting from <code class="font-mono text-zinc-300">FSR3Settings</code> to inspect what it actually does inside Unity 6 using real captured frames and diagnostic buffers.
+        <div class="glin-card mt-10 rounded-3xl">
+          <div class="border-b border-white/10 px-6 py-5">
+            <h3 class="text-base font-semibold text-white">In-Engine Setting-by-Setting Walkthrough</h3>
+            <p class="mt-1 text-xs text-zinc-300/80">
+              Select any addon setting from <code class="font-mono text-zinc-200">FSR3Settings</code> to inspect what it actually does inside Unity 6 using real captured frames and diagnostic buffers.
             </p>
           </div>
           <div class="grid lg:grid-cols-12">
             <!-- Left: Clickable Inspector Setting List -->
-            <div id="setting-list" class="divide-y divide-zinc-800/80 border-b border-zinc-800 lg:col-span-4 lg:border-b-0 lg:border-r">
-              <!-- Populated by app.js -->
-            </div>
+            <div id="setting-list" class="divide-y divide-white/10 border-b border-white/10 lg:col-span-4 lg:border-b-0 lg:border-r"></div>
 
             <!-- Right: Real In-Engine Visual Preview + Setting Details -->
-            <div class="flex flex-col justify-between p-5 lg:col-span-8">
+            <div class="flex flex-col justify-between p-6 lg:col-span-8">
               <div>
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div id="setting-title" class="text-sm font-semibold text-zinc-50"></div>
-                    <div id="setting-path" class="font-mono text-[11px] text-zinc-500"></div>
+                    <div id="setting-title" class="text-sm font-semibold text-white"></div>
+                    <div id="setting-path" class="font-mono text-[11px] text-zinc-400"></div>
                   </div>
-                  <div id="setting-subtabs" class="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5 text-xs"></div>
+                  <div id="setting-subtabs" class="glin-tabs inline-flex rounded-xl p-0.5 text-xs"></div>
                 </div>
 
-                <div class="relative aspect-video w-full overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
+                <div class="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black/50">
                   <img id="setting-img" src="assets/setting-rcas-max.png" alt="In-Engine Unity 6 Setting Preview"
                        class="h-full w-full cursor-zoom-in object-cover" />
-                  <div id="setting-caption" class="pointer-events-none absolute bottom-3 left-3 rounded-md border border-zinc-700/80 bg-zinc-950/85 px-2.5 py-1 font-mono text-[11px] text-zinc-200 backdrop-blur"></div>
+                  <div id="setting-caption" class="glin-badge pointer-events-none absolute bottom-3 left-3 rounded-xl px-3 py-1 font-mono text-[11px] text-zinc-100"></div>
                 </div>
 
-                <p id="setting-desc" class="mt-4 text-xs leading-relaxed text-zinc-300"></p>
+                <p id="setting-desc" class="mt-4 text-xs leading-relaxed text-zinc-300/90"></p>
               </div>
 
-              <div class="mt-4 grid gap-3 border-t border-zinc-800/80 pt-4 sm:grid-cols-3">
+              <div class="mt-5 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-zinc-500">Default Value</div>
-                  <div id="setting-default" class="mt-0.5 font-mono text-xs text-zinc-200"></div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-400">Default Value</div>
+                  <div id="setting-default" class="mt-0.5 font-mono text-xs text-white"></div>
                 </div>
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-zinc-500">Performance Impact</div>
-                  <div id="setting-perf" class="mt-0.5 font-mono text-xs text-emerald-400"></div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-400">Performance Impact</div>
+                  <div id="setting-perf" class="mt-0.5 font-mono text-xs text-emerald-300"></div>
                 </div>
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-zinc-500">Runtime C# API</div>
-                  <div id="setting-api" class="mt-0.5 truncate font-mono text-xs text-zinc-300"></div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-400">Runtime C# API</div>
+                  <div id="setting-api" class="mt-0.5 truncate font-mono text-xs text-zinc-200"></div>
                 </div>
               </div>
             </div>
@@ -320,84 +312,84 @@
         </div>
 
         <!-- One-Click AMD FSR SDK v2.4.0 Upgrade Banner -->
-        <div class="mt-8 flex flex-col justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 md:flex-row md:items-center">
+        <div class="glin-card mt-8 flex flex-col justify-between gap-4 rounded-2xl p-6 md:flex-row md:items-center">
           <div class="max-w-2xl">
-            <h3 class="text-lg font-semibold text-zinc-50">Upgrade to AMD FSR™ SDK v2.4.0 ("Redstone") in Unity</h3>
-            <p class="mt-1 text-sm text-zinc-400">
-              Unlock <strong class="text-zinc-200">ML FSR 4.1.1 + ML FG 4.0.2</strong> (RX 9000 / RX 7000) and <strong class="text-zinc-200">Analytical FSR 3.1.5 + FG 3.1.6</strong> directly from the Unity menu bar — verified by exact byte size &amp; PE header into <code class="font-mono text-xs text-zinc-300">Assets/Plugins/x86_64/</code>.
+            <h3 class="text-base font-semibold text-white">Upgrade to AMD FSR™ SDK v2.4.0 ("Redstone") in Unity</h3>
+            <p class="mt-1 text-xs leading-relaxed text-zinc-300/80">
+              Unlock <strong class="text-white">ML FSR 4.1.1 + ML FG 4.0.2</strong> (RX 9000 / RX 7000) and <strong class="text-white">Analytical FSR 3.1.5 + FG 3.1.6</strong> directly from the Unity menu bar — verified by exact byte size &amp; PE header into <code class="font-mono text-zinc-200">Assets/Plugins/x86_64/</code>.
             </p>
           </div>
-          <div class="shrink-0 rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 font-mono text-xs text-zinc-200">
-            Tools → AMD FidelityFX FSR 3 → <span class="text-emerald-400">Install SDK v2.4.0</span>
+          <div class="glin-inset shrink-0 rounded-xl px-3.5 py-2.5 font-mono text-xs text-zinc-200">
+            Tools → AMD FidelityFX FSR 3 → <span class="text-emerald-300">Install SDK v2.4.0</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: 21st.dev SPOTLIGHT BENTO GRID -->
-    <section id="features" class="border-t border-zinc-800/80 py-16 md:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <!-- SECTION 3: LIQUID GLASS BENTO GRID -->
+    <section id="features" class="glin-divider py-20">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="mb-8">
-          <h2 class="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">Every Component &amp; Runtime API</h2>
-          <p class="mt-2 max-w-2xl text-sm text-zinc-400">Production-hardened for real Unity 6 games — zero boilerplate, zero leaks, full source.</p>
+          <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Every Component &amp; Runtime API</h2>
+          <p class="mt-2 max-w-2xl text-sm text-zinc-300/80">Production-hardened for real Unity 6 games — zero boilerplate, zero leaks, full source.</p>
         </div>
 
         <div class="grid gap-4 md:grid-cols-6">
           <!-- Card 1: Unified 1-Line Runtime API (span 4) -->
-          <div class="spotlight-card rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 md:col-span-4">
+          <div class="glin-card rounded-2xl p-6 md:col-span-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="text-base font-semibold text-zinc-50">Unified 1-Line Runtime C# API (<code class="font-mono text-sm text-zinc-300">FSR3.*</code>)</h3>
-                <p class="mt-1 text-xs text-zinc-400">Identical API across Built-in, URP, and HDRP for your in-game Graphics Settings menu.</p>
+                <h3 class="text-base font-semibold text-white">Unified 1-Line Runtime C# API (<code class="font-mono text-sm text-zinc-200">FSR3.*</code>)</h3>
+                <p class="mt-1 text-xs text-zinc-300/80">Identical API across Built-in, URP, and HDRP for your in-game Graphics Settings menu.</p>
               </div>
-              <div id="api-tabs" class="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-                <button class="api-tab active rounded bg-zinc-800 px-2.5 py-1 font-medium text-zinc-50" data-api="quality">Quality</button>
-                <button class="api-tab rounded px-2.5 py-1 font-medium text-zinc-400 hover:text-zinc-200" data-api="fg">Frame Gen</button>
-                <button class="api-tab rounded px-2.5 py-1 font-medium text-zinc-400 hover:text-zinc-200" data-api="reactive">Reactive</button>
-                <button class="api-tab rounded px-2.5 py-1 font-medium text-zinc-400 hover:text-zinc-200" data-api="telemetry">Version</button>
+              <div id="api-tabs" class="glin-tabs inline-flex rounded-xl p-0.5 text-xs">
+                <button class="api-tab active rounded-lg bg-white/95 px-2.5 py-1 font-semibold text-zinc-950" data-api="quality">Quality</button>
+                <button class="api-tab rounded-lg px-2.5 py-1 font-medium text-zinc-300 hover:text-white" data-api="fg">Frame Gen</button>
+                <button class="api-tab rounded-lg px-2.5 py-1 font-medium text-zinc-300 hover:text-white" data-api="reactive">Reactive</button>
+                <button class="api-tab rounded-lg px-2.5 py-1 font-medium text-zinc-300 hover:text-white" data-api="telemetry">Version</button>
               </div>
             </div>
-            <div class="relative mt-4 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4">
-              <pre class="font-mono text-xs leading-relaxed text-zinc-200"><code id="api-code"></code></pre>
-              <button id="copy-api-btn" class="absolute right-3 top-3 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800">Copy</button>
+            <div class="glin-inset relative mt-4 overflow-x-auto rounded-xl p-4">
+              <pre class="font-mono text-xs leading-relaxed text-zinc-100"><code id="api-code"></code></pre>
+              <button id="copy-api-btn" class="glin-btn-glass absolute right-3 top-3 rounded-lg px-2.5 py-1 text-[11px] font-medium">Copy</button>
             </div>
           </div>
 
           <!-- Card 2: Anti-Cheat Safety (span 2) -->
-          <div class="spotlight-card flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 md:col-span-2">
+          <div class="glin-card flex flex-col justify-between rounded-2xl p-6 md:col-span-2">
             <div>
-              <h3 class="text-base font-semibold text-zinc-50">Smart Anti-Cheat Gating</h3>
-              <p class="mt-2 text-xs leading-relaxed text-zinc-400">
-                Upscaling runs purely through Unity's official native plugin API + AMD's signed DLL. <code class="font-mono text-zinc-300">FSR3BuildPostProcessor</code> automatically skips deploying <code class="font-mono text-zinc-300">dxgi.dll</code> whenever Frame Generation is disabled.
+              <h3 class="text-base font-semibold text-white">Smart Anti-Cheat Gating</h3>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-300/80">
+                Upscaling runs purely through Unity's official native plugin API + AMD's signed DLL. <code class="font-mono text-zinc-200">FSR3BuildPostProcessor</code> automatically skips deploying <code class="font-mono text-zinc-200">dxgi.dll</code> whenever Frame Generation is disabled.
               </p>
             </div>
-            <div class="mt-4 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px] text-zinc-400">
-              <div>Upscaling Only → <span class="text-emerald-400">0 DXGI hooks</span></div>
-              <div class="mt-1">Frame Gen On → <span class="text-zinc-200">dxgi.dll + SDK DLLs</span></div>
+            <div class="glin-inset mt-4 rounded-xl p-3 font-mono text-[11px] text-zinc-300">
+              <div>Upscaling Only → <span class="text-emerald-300">0 DXGI hooks</span></div>
+              <div class="mt-1">Frame Gen On → <span class="text-white">dxgi.dll + SDK DLLs</span></div>
             </div>
           </div>
 
           <!-- Card 3: Auto Texture Mip-Bias (span 2) -->
-          <div class="spotlight-card rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 md:col-span-2">
-            <h3 class="text-base font-semibold text-zinc-50">Auto Texture Mip-Bias</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
-              <code class="font-mono text-zinc-300">FSR3MipBiasController</code> shifts <code class="font-mono text-zinc-300">Texture2D.mipMapBias</code> by <code class="font-mono text-zinc-300">-log2(ratio)</code> so standard Lit materials stay sharp. Skips LUTs, pixel-art, and icons &lt;64px, and restores originals on exit.
+          <div class="glin-card rounded-2xl p-6 md:col-span-2">
+            <h3 class="text-base font-semibold text-white">Auto Texture Mip-Bias</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300/80">
+              <code class="font-mono text-zinc-200">FSR3MipBiasController</code> shifts <code class="font-mono text-zinc-200">Texture2D.mipMapBias</code> by <code class="font-mono text-zinc-200">-log2(ratio)</code> so standard Lit materials stay sharp. Skips LUTs, pixel-art, and icons &lt;64px, and restores originals on exit.
             </p>
           </div>
 
           <!-- Card 4: Importable Samples HUD (span 2) -->
-          <div class="spotlight-card rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 md:col-span-2">
-            <h3 class="text-base font-semibold text-zinc-50">Drop-In Settings HUD</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
-              Import <code class="font-mono text-zinc-300">Samples~/InGameSettingsUI</code> from Package Manager. Works with both Legacy &amp; New Input System, showing live FPS, resolution, active API (DX12/Vulkan/Compute), and AMD SDK version.
+          <div class="glin-card rounded-2xl p-6 md:col-span-2">
+            <h3 class="text-base font-semibold text-white">Drop-In Settings HUD</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300/80">
+              Import <code class="font-mono text-zinc-200">Samples~/InGameSettingsUI</code> from Package Manager. Works with both Legacy &amp; New Input System, showing live FPS, resolution, active API (DX12/Vulkan/Compute), and AMD SDK version.
             </p>
           </div>
 
           <!-- Card 5: Security & Production Hardening (span 2) -->
-          <div class="spotlight-card rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 md:col-span-2">
-            <h3 class="text-base font-semibold text-zinc-50">Zero Leaks &amp; CWE-427 Safe</h3>
-            <p class="mt-2 text-xs leading-relaxed text-zinc-400">
-              <code class="font-mono text-zinc-300">LoadLibraryExW</code> absolute path loading, dedicated <code class="font-mono text-zinc-300">g_FgCallbackMutex</code> &amp; <code class="font-mono text-zinc-300">g_VersionMutex</code>, live resize queries, SM 6.2 / Vulkan 1.1 checks, and UAV format validation.
+          <div class="glin-card rounded-2xl p-6 md:col-span-2">
+            <h3 class="text-base font-semibold text-white">Zero Leaks &amp; CWE-427 Safe</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-300/80">
+              <code class="font-mono text-zinc-200">LoadLibraryExW</code> absolute path loading, dedicated <code class="font-mono text-zinc-200">g_FgCallbackMutex</code> &amp; <code class="font-mono text-zinc-200">g_VersionMutex</code>, live resize queries, SM 6.2 / Vulkan 1.1 checks, and UAV format validation.
             </p>
           </div>
         </div>
@@ -405,27 +397,27 @@
     </section>
 
     <!-- SECTION 4: FRAME GENERATION + HUD-LESS UI + TARGET-FPS DRS -->
-    <section id="drs" class="border-t border-zinc-800/80 bg-zinc-950/60 py-16 md:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="drs" class="glin-divider py-20">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="grid gap-6 lg:grid-cols-2">
           <!-- Left: Real Unity 6 Scene & Frame Gen Showcase -->
-          <div class="flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
-            <div class="border-b border-zinc-800 p-5">
-              <h3 class="text-lg font-semibold text-zinc-50">126 FPS Frame Gen &amp; Crisp HUD-less UI</h3>
-              <p class="mt-1 text-xs text-zinc-400">
-                Boot-time <code class="font-mono text-zinc-300">dxgi.dll</code> creates AMD's swapchain on Frame 0. Enable <code class="font-mono text-zinc-300">HUDLessColor</code> so crosshairs &amp; menus stay sharp without Optical Flow wobble.
+          <div class="glin-card flex flex-col rounded-3xl">
+            <div class="border-b border-white/10 p-5">
+              <h3 class="text-base font-semibold text-white">126 FPS Frame Gen &amp; Crisp HUD-less UI</h3>
+              <p class="mt-1 text-xs text-zinc-300/80">
+                Boot-time <code class="font-mono text-zinc-200">dxgi.dll</code> creates AMD's swapchain on Frame 0. Enable <code class="font-mono text-zinc-200">HUDLessColor</code> so crosshairs &amp; menus stay sharp without Optical Flow wobble.
               </p>
             </div>
-            <div class="relative aspect-video w-full overflow-hidden bg-zinc-950">
+            <div class="relative aspect-video w-full overflow-hidden bg-black/50">
               <img src="assets/compare-quality.png" alt="Real Unity 6 URP OasisScene captured with AMD FSR 3.1.4 Quality"
                    class="h-full w-full object-cover" />
-              <div id="hudless-pill" class="absolute bottom-3 right-3 rounded-md border border-emerald-500/40 bg-zinc-950/85 px-2.5 py-1 font-mono text-[11px] text-emerald-400 backdrop-blur">
+              <div id="hudless-pill" class="glin-badge absolute bottom-3 right-3 rounded-xl px-3 py-1 font-mono text-[11px] text-emerald-300">
                 HUDLessColor: ON · Crosshair Locked Crisp
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 p-4">
-              <label class="flex cursor-pointer items-center gap-2 text-xs text-zinc-200">
-                <input id="toggle-hudless-preview" type="checkbox" checked class="shadcn-switch" />
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 p-4">
+              <label class="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200">
+                <input id="toggle-hudless-preview" type="checkbox" checked class="glin-switch" />
                 <span>HUD-less UI Composition</span>
               </label>
               <span class="font-mono text-xs text-zinc-400">Verified: 60 → 126 FPS (RX 5500 DX12)</span>
@@ -433,22 +425,22 @@
           </div>
 
           <!-- Right: Live Target-FPS DRS Chart -->
-          <div class="flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
-            <div class="border-b border-zinc-800 p-5">
-              <h3 class="text-lg font-semibold text-zinc-50">Auto Target-FPS Dynamic Resolution</h3>
-              <p class="mt-1 text-xs text-zinc-400">
-                Click <strong class="text-zinc-200">Trigger Heavy Combat</strong> to spike GPU frame time. DRS smoothly scales <code class="font-mono text-zinc-300">customUpscaleRatio</code> without resetting temporal history.
+          <div class="glin-card flex flex-col rounded-3xl">
+            <div class="border-b border-white/10 p-5">
+              <h3 class="text-base font-semibold text-white">Auto Target-FPS Dynamic Resolution</h3>
+              <p class="mt-1 text-xs text-zinc-300/80">
+                Click <strong class="text-white">Trigger Heavy Combat</strong> to spike GPU frame time. DRS smoothly scales <code class="font-mono text-zinc-200">customUpscaleRatio</code> without resetting temporal history.
               </p>
             </div>
-            <div class="relative flex-1 bg-zinc-950 p-4">
+            <div class="relative flex-1 bg-black/35 p-4">
               <canvas id="drs-canvas" width="540" height="260" class="h-full w-full"></canvas>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 p-4">
-              <button id="btn-combat-spike" class="inline-flex h-8 items-center rounded-md bg-zinc-50 px-3 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 p-4">
+              <button id="btn-combat-spike" class="glin-btn-primary inline-flex h-8 items-center rounded-xl px-3.5 text-xs font-semibold">
                 Trigger Heavy Combat Load
               </button>
-              <label class="flex cursor-pointer items-center gap-2 text-xs text-zinc-200">
-                <input id="toggle-drs-enabled" type="checkbox" checked class="shadcn-switch" />
+              <label class="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200">
+                <input id="toggle-drs-enabled" type="checkbox" checked class="glin-switch" />
                 <span>DRS Active (Target 60 FPS)</span>
               </label>
             </div>
@@ -457,88 +449,88 @@
       </div>
     </section>
 
-    <!-- SECTION 5: SHADCN DATA TABLE — CROSS-VENDOR GPU & API MATRIX -->
-    <section id="matrix" class="border-t border-zinc-800/80 py-16 md:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <!-- SECTION 5: LIQUID GLASS CROSS-VENDOR GPU MATRIX -->
+    <section id="matrix" class="glin-divider py-20">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h2 class="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">Cross-Vendor GPU Compatibility</h2>
+            <h2 class="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Cross-Vendor GPU Compatibility</h2>
           </div>
-          <div id="gpu-filters" class="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-1">
-            <button class="gpu-pill active rounded-md bg-zinc-50 px-3 py-1 text-xs font-semibold text-zinc-950" data-vendor="all">All</button>
-            <button class="gpu-pill rounded-md px-3 py-1 text-xs font-medium text-zinc-400 hover:text-zinc-100" data-vendor="amd">AMD</button>
-            <button class="gpu-pill rounded-md px-3 py-1 text-xs font-medium text-zinc-400 hover:text-zinc-100" data-vendor="nvidia">NVIDIA</button>
-            <button class="gpu-pill rounded-md px-3 py-1 text-xs font-medium text-zinc-400 hover:text-zinc-100" data-vendor="intel">Intel</button>
+          <div id="gpu-filters" class="glin-tabs inline-flex rounded-xl p-1">
+            <button class="gpu-pill active rounded-lg bg-white px-3 py-1 text-xs font-semibold text-zinc-950" data-vendor="all">All</button>
+            <button class="gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white" data-vendor="amd">AMD</button>
+            <button class="gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white" data-vendor="nvidia">NVIDIA</button>
+            <button class="gpu-pill rounded-lg px-3 py-1 text-xs font-medium text-zinc-300 hover:text-white" data-vendor="intel">Intel</button>
           </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950">
+        <div class="glin-card overflow-x-auto rounded-3xl">
           <table class="w-full text-left text-sm">
-            <thead class="border-b border-zinc-800 bg-zinc-900/50 text-xs font-medium text-zinc-400">
+            <thead class="border-b border-white/10 bg-white/[0.03] text-xs font-medium text-zinc-300">
               <tr>
-                <th class="px-4 py-3">Vendor</th>
-                <th class="px-4 py-3">GPU Series</th>
-                <th class="px-4 py-3">Upscaling (SDK v2.4.0)</th>
-                <th class="px-4 py-3">Frame Generation</th>
-                <th class="px-4 py-3">APIs</th>
+                <th class="px-5 py-3.5">Vendor</th>
+                <th class="px-5 py-3.5">GPU Series</th>
+                <th class="px-5 py-3.5">Upscaling (SDK v2.4.0)</th>
+                <th class="px-5 py-3.5">Frame Generation</th>
+                <th class="px-5 py-3.5">APIs</th>
               </tr>
             </thead>
-            <tbody id="gpu-tbody" class="divide-y divide-zinc-800/80 text-xs sm:text-sm whitespace-nowrap">
-              <tr data-vendor="amd" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-red-400">AMD</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">RX 9000 Series (RDNA 4+)</td>
-                <td class="px-4 py-3"><span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-400">ML FSR 4.1.1 (FP8)</span></td>
-                <td class="px-4 py-3"><span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-400">ML FG 4.0.2 + SC 4.0.0</span></td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+            <tbody id="gpu-tbody" class="divide-y divide-white/[0.07] text-xs sm:text-sm whitespace-nowrap">
+              <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
+                <td class="px-5 py-3.5 font-medium text-white">RX 9000 Series (RDNA 4+)</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FSR 4.1.1 (FP8)</span></td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FG 4.0.2 + SC 4.0.0</span></td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
               </tr>
-              <tr data-vendor="amd" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-red-400">AMD</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">RX 7000 Series (RDNA 3)</td>
-                <td class="px-4 py-3"><span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-400">ML FSR 4.1+ (INT8)</span></td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+              <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
+                <td class="px-5 py-3.5 font-medium text-white">RX 7000 Series (RDNA 3)</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-300">ML FSR 4.1+ (INT8)</span></td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
               </tr>
-              <tr data-vendor="amd" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-red-400">AMD</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">RX 6000 / 5000 / 500 / Vega</td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5</span> <span class="text-xs text-zinc-500">(RDNA 2 ML 2027)</span></td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+              <tr data-vendor="amd" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-rose-400">AMD</td>
+                <td class="px-5 py-3.5 font-medium text-white">RX 6000 / 5000 / 500 / Vega</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5</span> <span class="text-xs text-zinc-400">(RDNA 2 ML 2027)</span></td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
               </tr>
-              <tr data-vendor="nvidia" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-emerald-400">NVIDIA</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">RTX 20 / 30 / 40 / 50 Series</td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+              <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
+                <td class="px-5 py-3.5 font-medium text-white">RTX 20 / 30 / 40 / 50 Series</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
               </tr>
-              <tr data-vendor="nvidia" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-emerald-400">NVIDIA</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">GTX 900 / 10-Series (Maxwell / Pascal)</td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP32)</span></td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">GTX 10+ (Sync)</span></td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+              <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
+                <td class="px-5 py-3.5 font-medium text-white">GTX 900 / 10-Series (Maxwell / Pascal)</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP32)</span></td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">GTX 10+ (Sync)</span></td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
               </tr>
-              <tr data-vendor="nvidia" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-emerald-400">NVIDIA</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">GTX 700 (Kepler, SM 6.0)</td>
-                <td class="px-4 py-3"><span class="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-xs text-amber-300">Auto Compute Fallback</span></td>
-                <td class="px-4 py-3 text-zinc-500">Not Supported</td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX11 · DX12 Fallback</td>
+              <tr data-vendor="nvidia" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-emerald-400">NVIDIA</td>
+                <td class="px-5 py-3.5 font-medium text-white">GTX 700 (Kepler, SM 6.0)</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 font-mono text-xs text-amber-300">Auto Compute Fallback</span></td>
+                <td class="px-5 py-3.5 text-zinc-500">Not Supported</td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX11 · DX12 Fallback</td>
               </tr>
-              <tr data-vendor="intel" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-sky-400">Intel</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">Arc A / B-Series &amp; Core Ultra</td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
+              <tr data-vendor="intel" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-sky-400">Intel</td>
+                <td class="px-5 py-3.5 font-medium text-white">Arc A / B-Series &amp; Core Ultra</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FSR 3.1.5 (FP16)</span></td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Analytical FG 3.1.6</span></td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · Vulkan · DX11</td>
               </tr>
-              <tr data-vendor="intel" class="transition-colors hover:bg-zinc-900/40">
-                <td class="px-4 py-3 font-mono font-semibold text-sky-400">Intel</td>
-                <td class="px-4 py-3 font-medium text-zinc-100">Iris Xe / Legacy HD 4000–630</td>
-                <td class="px-4 py-3"><span class="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-xs text-zinc-200">Iris Xe Native</span> / <span class="text-amber-300 font-mono text-xs">HD Fallback</span></td>
-                <td class="px-4 py-3 text-zinc-500">Iris Xe Sync / HD Off</td>
-                <td class="px-4 py-3 font-mono text-xs text-zinc-400">DX12 · DX11</td>
+              <tr data-vendor="intel" class="transition-colors hover:bg-white/[0.04]">
+                <td class="px-5 py-3.5 font-mono font-semibold text-sky-400">Intel</td>
+                <td class="px-5 py-3.5 font-medium text-white">Iris Xe / Legacy HD 4000–630</td>
+                <td class="px-5 py-3.5"><span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-xs text-zinc-200">Iris Xe Native</span> / <span class="font-mono text-xs text-amber-300">HD Fallback</span></td>
+                <td class="px-5 py-3.5 text-zinc-500">Iris Xe Sync / HD Off</td>
+                <td class="px-5 py-3.5 font-mono text-xs text-zinc-400">DX12 · DX11</td>
               </tr>
             </tbody>
           </table>
@@ -547,26 +539,26 @@
     </section>
   </main>
 
-  <!-- Minimal shadcn Footer -->
-  <footer class="relative z-10 border-t border-zinc-800/80 py-8">
-    <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:px-6">
+  <!-- Minimalist Glass Footer -->
+  <footer class="glin-divider relative z-10 py-10">
+    <div class="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-4 text-xs text-zinc-400 sm:flex-row sm:items-center sm:px-6">
       <div>
-        <strong class="text-zinc-300">OpenFSR3/4 for Unity 6</strong> · MIT License · Independent community project powered by AMD's MIT-licensed AMD FSR™ SDK.
+        <strong class="text-white">OpenFSR3/4 for Unity 6</strong> · MIT License · Independent community project powered by AMD's MIT-licensed AMD FSR™ SDK.
       </div>
       <div class="flex items-center gap-5">
-        <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP" target="_blank" rel="noopener" class="hover:text-zinc-200">GitHub</a>
-        <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP/releases/tag/v2.0.0" target="_blank" rel="noopener" class="hover:text-zinc-200">Releases</a>
-        <a href="https://openupm.com/packages/com.openfsr3.unity6.urp/" target="_blank" rel="noopener" class="hover:text-zinc-200">OpenUPM</a>
+        <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP" target="_blank" rel="noopener" class="transition hover:text-white">GitHub</a>
+        <a href="https://github.com/Sadme69/OpenFSR3-Unity6-URP/releases/tag/v2.0.0" target="_blank" rel="noopener" class="transition hover:text-white">Releases</a>
+        <a href="https://openupm.com/packages/com.openfsr3.unity6.urp/" target="_blank" rel="noopener" class="transition hover:text-white">OpenUPM</a>
       </div>
     </div>
   </footer>
 
-  <!-- Fullscreen Lightbox for Real Unity 6 Screenshots -->
-  <div id="img-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-4 backdrop-blur-sm">
-    <button id="lightbox-close" class="absolute right-5 top-5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800">Close (Esc)</button>
-    <div class="max-h-[92vh] max-w-[94vw] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+  <!-- Fullscreen Liquid Glass Lightbox for Real Unity 6 Screenshots -->
+  <div id="img-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xl">
+    <button id="lightbox-close" class="glin-btn-glass absolute right-5 top-5 rounded-xl px-3.5 py-1.5 text-xs font-medium">Close (Esc)</button>
+    <div class="glin-card max-h-[92vh] max-w-[94vw] rounded-2xl">
       <img id="lightbox-img" src="" alt="Full-resolution Unity 6 Screenshot" class="max-h-[84vh] w-auto object-contain" />
-      <div id="lightbox-cap" class="border-t border-zinc-800 px-4 py-2.5 font-mono text-xs text-zinc-300"></div>
+      <div id="lightbox-cap" class="border-t border-white/10 px-4 py-3 font-mono text-xs text-zinc-200"></div>
     </div>
   </div>
 

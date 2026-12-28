@@ -1,108 +1,320 @@
-/* shadcn/ui + 21st.dev micro-primitives */
-html { scroll-behavior: smooth; }
+/* ============================================================================
+   GlinUI Liquid Glass Primitives + shadcn.io Animated Gradient Background
+   ============================================================================ */
 
-.dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 50%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 50%, transparent 100%);
+:root {
+  --bg-start: rgb(8, 7, 22);
+  --bg-end: rgb(5, 11, 28);
+  --g-first: 36, 118, 255;    /* Electric Cobalt */
+  --g-second: 184, 72, 255;   /* Vivid Violet */
+  --g-third: 52, 206, 255;    /* Luminous Cyan */
+  --g-fourth: 214, 58, 108;   /* Redstone Rose */
+  --g-fifth: 32, 205, 168;    /* Aurora Teal */
+  --g-pointer: 132, 108, 255; /* Interactive Cursor Orb */
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-hover: rgba(255, 255, 255, 0.22);
+  --glass-highlight: rgba(255, 255, 255, 0.16);
 }
 
-.hero-radial {
-  background: radial-gradient(ellipse 65% 75% at 50% -15%, rgba(255, 255, 255, 0.09), transparent 70%);
+html {
+  scroll-behavior: smooth;
+  background-color: #050712;
 }
 
-/* 21st.dev Shimmer Pill */
-.shimmer-pill {
-  position: relative;
+body {
+  background: transparent;
+  overflow-x: hidden;
+}
+
+/* ============================================================================
+   1. SHADCN.IO BACKGROUND GRADIENT ANIMATION (5 Drifting Orbs + Pointer Orb)
+   ============================================================================ */
+.gradient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
 }
-.shimmer-pill::after {
-  content: '';
+
+.gradient-bg__blur {
+  position: absolute;
+  inset: -15%;
+  filter: blur(88px) saturate(140%);
+  -webkit-filter: blur(88px) saturate(140%);
+  opacity: 0.72;
+  will-change: transform;
+}
+
+.gradient-bg__vignette {
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.12) 50%, transparent 70%);
-  transform: translateX(-100%);
-  animation: shimmer 4.5s infinite;
-}
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  35%, 100% { transform: translateX(100%); }
+  background:
+    radial-gradient(ellipse 90% 75% at 50% 25%, rgba(6, 7, 15, 0.18), rgba(4, 5, 12, 0.72) 85%),
+    linear-gradient(180deg, rgba(5, 6, 14, 0.18) 0%, rgba(5, 6, 14, 0.48) 100%);
 }
 
-/* 21st.dev Spotlight Bento Card */
-.spotlight-card {
+.g-orb {
+  position: absolute;
+  border-radius: 9999px;
+  mix-blend-mode: hard-light;
+  will-change: transform;
+}
+
+.g-orb-1 {
+  width: 68vmax;
+  height: 68vmax;
+  top: -12%;
+  left: -8%;
+  background: radial-gradient(circle at center, rgba(var(--g-first), 0.72) 0%, rgba(var(--g-first), 0) 56%);
+  animation: moveVertical 26s ease-in-out infinite;
+}
+
+.g-orb-2 {
+  width: 64vmax;
+  height: 64vmax;
+  top: 8%;
+  right: -12%;
+  transform-origin: calc(50% - 280px) center;
+  background: radial-gradient(circle at center, rgba(var(--g-second), 0.68) 0%, rgba(var(--g-second), 0) 56%);
+  animation: moveInCircle 22s reverse ease-in-out infinite;
+}
+
+.g-orb-3 {
+  width: 60vmax;
+  height: 60vmax;
+  bottom: -16%;
+  left: 18%;
+  transform-origin: calc(50% + 260px) center;
+  background: radial-gradient(circle at center, rgba(var(--g-third), 0.62) 0%, rgba(var(--g-third), 0) 56%);
+  animation: moveInCircle 36s linear infinite;
+}
+
+.g-orb-4 {
+  width: 58vmax;
+  height: 58vmax;
+  top: 28%;
+  left: 22%;
+  transform-origin: calc(50% - 180px) center;
+  background: radial-gradient(circle at center, rgba(var(--g-fourth), 0.52) 0%, rgba(var(--g-fourth), 0) 55%);
+  animation: moveHorizontal 34s ease-in-out infinite;
+}
+
+.g-orb-5 {
+  width: 62vmax;
+  height: 62vmax;
+  bottom: -10%;
+  right: 10%;
+  transform-origin: calc(50% - 340px) calc(50% + 160px);
+  background: radial-gradient(circle at center, rgba(var(--g-fifth), 0.54) 0%, rgba(var(--g-fifth), 0) 55%);
+  animation: moveInCircle 28s ease-in-out infinite;
+}
+
+.g-orb-pointer {
+  width: 44vmax;
+  height: 44vmax;
+  top: -22vmax;
+  left: -22vmax;
+  background: radial-gradient(circle at center, rgba(var(--g-pointer), 0.58) 0%, rgba(var(--g-pointer), 0) 52%);
+  opacity: 0.72;
+}
+
+@keyframes moveHorizontal {
+  0%   { transform: translateX(-38%) translateY(-10%); }
+  50%  { transform: translateX(38%) translateY(12%); }
+  100% { transform: translateX(-38%) translateY(-10%); }
+}
+
+@keyframes moveVertical {
+  0%   { transform: translateY(-28%) translateX(-6%); }
+  50%  { transform: translateY(32%) translateX(8%); }
+  100% { transform: translateY(-28%) translateX(-6%); }
+}
+
+@keyframes moveInCircle {
+  0%   { transform: rotate(0deg); }
+  50%  { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-orb { animation: none !important; }
+}
+
+/* ============================================================================
+   2. GLINUI LIQUID GLASS COMPONENT PRIMITIVES
+   ============================================================================ */
+
+/* Floating Minimalist Liquid Glass Header */
+.glin-nav {
+  background: linear-gradient(180deg, rgba(12, 14, 26, 0.68) 0%, rgba(8, 10, 20, 0.58) 100%);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 14px 36px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* Core Liquid Glass Card */
+.glin-card {
   position: relative;
   overflow: hidden;
-  transition: border-color 0.2s ease;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    0 18px 42px -18px rgba(0, 0, 0, 0.62);
+  transition: border-color 0.25s ease, transform 0.25s ease, background-color 0.25s ease;
 }
-.spotlight-card::before {
+
+.glin-card::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.25s ease;
-  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.07), transparent 65%);
-}
-.spotlight-card:hover::before { opacity: 1; }
-.spotlight-card:hover { border-color: #3f3f46; }
-
-/* shadcn/ui Range Slider */
-.shadcn-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  border-radius: 9999px;
-  background: #27272a;
-  outline: none;
-  cursor: pointer;
-}
-.shadcn-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fafafa;
-  border: 2px solid #09090b;
-  box-shadow: 0 0 0 1px #52525b;
-  cursor: pointer;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.09), transparent 65%);
 }
 
-/* shadcn/ui Switch */
-.shadcn-switch {
+.glin-card:hover::before {
+  opacity: 1;
+}
+
+.glin-card:hover {
+  border-color: var(--glass-border-hover);
+}
+
+/* Inset Frosted Glass Panel (code blocks, nested tables, metric strips) */
+.glin-inset {
+  background: rgba(8, 10, 20, 0.46);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Liquid Glass Pill / Shimmer Announcement */
+.glin-pill {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.035));
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+}
+
+.glin-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.16) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: shimmer 5s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  32%, 100% { transform: translateX(100%); }
+}
+
+/* Liquid Glass Segmented Control Track */
+.glin-tabs {
+  background: rgba(8, 10, 20, 0.45);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Primary & Glass Buttons */
+.glin-btn-primary {
+  background: rgba(255, 255, 255, 0.94);
+  color: #09090b;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 8px 24px -8px rgba(255, 255, 255, 0.35);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.glin-btn-primary:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.glin-btn-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fafafa;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.glin-btn-glass:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Glass Switch */
+.glin-switch {
   -webkit-appearance: none;
   appearance: none;
-  width: 32px;
-  height: 18px;
+  width: 34px;
+  height: 19px;
   border-radius: 9999px;
-  background: #27272a;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   position: relative;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.18s ease, border-color 0.18s ease;
   flex-shrink: 0;
 }
-.shadcn-switch::after {
+
+.glin-switch::after {
   content: '';
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: #a1a1aa;
-  transition: transform 0.15s ease, background 0.15s ease;
+  background: rgba(255, 255, 255, 0.72);
+  transition: transform 0.18s ease, background 0.18s ease;
 }
-.shadcn-switch:checked {
-  background: #fafafa;
+
+.glin-switch:checked {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.95);
 }
-.shadcn-switch:checked::after {
-  transform: translateX(14px);
+
+.glin-switch:checked::after {
+  transform: translateX(15px);
   background: #09090b;
 }
 
-/* Zoom mode for image compare */
+/* Floating Glass Badge Overlays */
+.glin-badge {
+  background: rgba(9, 10, 18, 0.62);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Subtle Hairline Section Divider */
+.glin-divider {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* 2x Pixel Zoom on Real Unity Captures */
 .compare-img.zoomed {
   transform: scale(1.9);
   transform-origin: 50% 55%;
