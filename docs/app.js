@@ -203,12 +203,35 @@
   updateCompareVisuals();
 
   // =========================================================================
-  // 2. VISUAL UNITY 6 HOW-TO-USE GUIDE (REAL UNITY EDITOR SCREENSHOTS)
+  // 2. VISUAL UNITY 6 HOW-TO-USE GUIDE (REAL UNITY 6 EDITOR SCREENSHOTS)
   // =========================================================================
+  const lightbox = document.getElementById('img-lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+  const lightboxCap = document.getElementById('lightbox-cap');
+  const lightboxClose = document.getElementById('lightbox-close');
+
+  function openLightbox(src, caption) {
+    if (!lightbox) return;
+    lightboxImg.src = src;
+    lightboxCap.textContent = caption || '';
+    lightbox.classList.remove('hidden');
+    lightbox.classList.add('flex');
+  }
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.classList.add('hidden');
+    lightbox.classList.remove('flex');
+  }
+  if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+  if (lightbox) lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
   const guides = {
     urp: [
       {
         title: '1. Install via Unity Package Manager',
+        img: 'assets/guide-upm.png',
+        imgCaption: 'Unity 6 Package Manager — OpenFSR3/4 v2.0.0 installed (com.openfsr3.unity6.urp)',
         desc: 'Open Window → Package Manager → + → Add package from git URL, paste the repo URL, and place Direct3D 12 (or Vulkan) at the top of Player Settings.',
         rows: [
           ['Menu', 'Window → Package Manager → +'],
@@ -218,7 +241,9 @@
       },
       {
         title: '2. Add FSR3 Renderer Feature',
-        desc: 'Select your URP Renderer Asset (e.g. PC_High_Renderer) → Add Renderer Feature → FSR3 Renderer Feature. Disable Camera TAA.',
+        img: 'assets/guide-inspector.png',
+        imgCaption: 'Unity 6.3 LTS Inspector — PC_High_Renderer with FSR3 Renderer Feature active on DX12',
+        desc: 'Select your URP Renderer Asset (e.g. PC_High_Renderer) → Add Renderer Feature → FSR3 Renderer Feature. Verify "OFFICIAL AMD DX12 SDK — ACTIVE" in the Inspector.',
         rows: [
           ['Feature', 'FSR3 Renderer Feature'],
           ['Quality Mode', 'Quality (1.5×)'],
@@ -226,11 +251,13 @@
         ]
       },
       {
-        title: '3. Auto-Setup Camera & Run',
-        desc: 'Run Tools → AMD FidelityFX FSR 3 → Setup Main Camera. Optionally import Samples~/InGameSettingsUI and enable Frame Generation for DX12 builds.',
+        title: '3. Configure Main Camera & Disable TAA',
+        img: 'assets/guide-camera.png',
+        imgCaption: 'Unity 6.3 LTS OasisScene — MainCamera Inspector (disable Camera TAA, attach FSR3CameraJitter)',
+        desc: 'Run Tools → AMD FidelityFX FSR 3 → Setup Main Camera to attach FSR3CameraJitter, and set Camera Anti-aliasing to None (FSR 3 provides superior temporal AA).',
         rows: [
           ['Main Camera', '+ FSR3CameraJitter'],
-          ['Sharp Textures', '+ FSR3MipBiasController'],
+          ['Camera TAA', 'Set to None'],
           ['DX12 Build', 'Auto-Deploys dxgi.dll (if FG On)']
         ]
       }
@@ -238,6 +265,8 @@
     builtin: [
       {
         title: '1. Install with Zero SRP Dependencies',
+        img: 'assets/guide-upm.png',
+        imgCaption: 'Unity 6 Package Manager — Zero URP/HDRP dependencies required for Built-in',
         desc: 'Add via UPM Git URL into any Built-in Render Pipeline Unity 6 project. Only AMD.FidelityFX.FSR3.Runtime compiles — zero URP/HDRP packages needed.',
         rows: [
           ['Assembly', 'AMD.FidelityFX.FSR3.Runtime'],
@@ -247,6 +276,8 @@
       },
       {
         title: '2. One-Click Main Camera Setup',
+        img: 'assets/guide-camera.png',
+        imgCaption: 'Tools → AMD FidelityFX FSR 3 → Setup Main Camera attaches FSR3BuiltInCamera + Jitter',
         desc: 'Click Tools → AMD FidelityFX FSR 3 → Setup Main Camera. Automatically attaches FSR3BuiltInCamera + FSR3CameraJitter and links all 3 Compute Shaders.',
         rows: [
           ['Component', 'FSR3BuiltInCamera'],
@@ -255,8 +286,10 @@
         ]
       },
       {
-        title: '3. Play & Ship on DX12, Vulkan, or DX11',
-        desc: 'Use the unified FSR3.SetQualityMode() API or import Samples~/InGameSettingsUI. Standalone Win64 DX12 builds auto-enable Frame Generation.',
+        title: '3. Tune Settings & Ship on DX12/Vulkan/DX11',
+        img: 'assets/guide-inspector.png',
+        imgCaption: 'Identical FSR3Settings Inspector across Built-in, URP, and HDRP',
+        desc: 'Adjust Quality Mode, RCAS Sharpness, and Auto Reactive Mask in the Inspector or via FSR3.SetQualityMode(). Standalone Win64 DX12 builds auto-enable Frame Generation.',
         rows: [
           ['Runtime API', 'FSR3.SetQualityMode(...)'],
           ['Target FPS', '+ FSR3DynamicResolution'],
@@ -267,6 +300,8 @@
     hdrp: [
       {
         title: '1. Install into HDRP 17+ Project',
+        img: 'assets/guide-upm.png',
+        imgCaption: 'Unity 6 Package Manager — Auto-compiles AMD.FidelityFX.FSR3.HDRP via versionDefines',
         desc: 'Install via UPM Git URL. Unity automatically compiles AMD.FidelityFX.FSR3.HDRP when com.unity.render-pipelines.high-definition 17+ is detected.',
         rows: [
           ['Assembly', 'AMD.FidelityFX.FSR3.HDRP'],
@@ -276,6 +311,8 @@
       },
       {
         title: '2. Add Global CustomPassVolume',
+        img: 'assets/guide-inspector.png',
+        imgCaption: 'FSR3HDRPCustomPass exposes the same FSR3Settings Inspector with Tex2DArray auto-handling',
         desc: 'Create a Global CustomPassVolume (Injection Point = BeforePostProcess) and add FSR3HDRPCustomPass. Handles Tex2DArray slice-0 extraction automatically.',
         rows: [
           ['Injection Point', 'BeforePostProcess'],
@@ -285,6 +322,8 @@
       },
       {
         title: '3. Attach Jitter & Upgrade to SDK v2.4.0',
+        img: 'assets/guide-camera.png',
+        imgCaption: 'Main Camera Inspector — attach FSR3CameraJitter and disable HDRP TAA',
         desc: 'Run Tools → AMD FidelityFX FSR 3 → Setup Main Camera, then use Tools → Install AMD FSR SDK v2.4.0 for ML FSR 4.1.1 + FG 4.0.2 in HDRP.',
         rows: [
           ['Main Camera', '+ FSR3CameraJitter'],
@@ -298,21 +337,34 @@
   const guideCards = document.getElementById('guide-cards');
   function renderGuide(pipe) {
     guideCards.innerHTML = guides[pipe].map((g) => `
-      <div class="spotlight-card flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/40 p-6">
+      <div class="spotlight-card flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40">
         <div>
-          <h3 class="text-base font-semibold text-zinc-50">${g.title}</h3>
-          <p class="mt-2 text-xs leading-relaxed text-zinc-400">${g.desc}</p>
+          <div class="relative aspect-video w-full overflow-hidden border-b border-zinc-800 bg-zinc-950">
+            <img src="${g.img}" alt="${g.imgCaption}" data-lightbox-src="${g.img}" data-lightbox-cap="${g.imgCaption}"
+                 class="guide-zoom-img h-full w-full cursor-zoom-in object-cover object-top transition duration-300 hover:scale-[1.02]" />
+            <span class="pointer-events-none absolute bottom-2 right-2 rounded bg-zinc-950/85 px-2 py-0.5 font-mono text-[10px] text-zinc-300 backdrop-blur">Click to zoom</span>
+          </div>
+          <div class="p-5 pb-0">
+            <h3 class="text-base font-semibold text-zinc-50">${g.title}</h3>
+            <p class="mt-2 text-xs leading-relaxed text-zinc-400">${g.desc}</p>
+          </div>
         </div>
-        <div class="mt-5 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px]">
-          ${g.rows.map(([k, v]) => `
-            <div class="flex items-center justify-between gap-3 border-b border-zinc-800/70 py-1.5 last:border-b-0">
-              <span class="text-zinc-500">${k}</span>
-              <span class="text-zinc-200 text-right">${v}</span>
-            </div>
-          `).join('')}
+        <div class="p-5 pt-4">
+          <div class="rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px]">
+            ${g.rows.map(([k, v]) => `
+              <div class="flex items-center justify-between gap-3 border-b border-zinc-800/70 py-1.5 last:border-b-0">
+                <span class="text-zinc-500">${k}</span>
+                <span class="text-zinc-200 text-right">${v}</span>
+              </div>
+            `).join('')}
+          </div>
         </div>
       </div>
     `).join('');
+
+    guideCards.querySelectorAll('.guide-zoom-img').forEach((img) => {
+      img.addEventListener('click', () => openLightbox(img.dataset.lightboxSrc, img.dataset.lightboxCap));
+    });
   }
 
   document.querySelectorAll('#pipeline-tabs .pipe-tab').forEach((btn) => {
@@ -325,6 +377,164 @@
     });
   });
   renderGuide('urp');
+
+  // =========================================================================
+  // 2B. INTERACTIVE SETTING-BY-SETTING IN-ENGINE WALKTHROUGH
+  // =========================================================================
+  const settingWalkthrough = [
+    {
+      id: 'rcas',
+      name: 'RCAS Sharpening',
+      field: 'enableRCAS · sharpness (0.0–1.0)',
+      path: 'FSR3RendererFeature → Settings → FSR 3.1.3 Super Resolution',
+      desc: 'AMD Robust Contrast Adaptive Sharpening restores micro-detail on palm leaves, rock crevices, and foliage edges after temporal upscaling without haloing. Toggle the real Unity 6 captures above to compare RCAS Off (0.0) vs RCAS Max (1.0) at Quality 1.5×.',
+      def: 'enableRCAS = true, sharpness = 0.80',
+      perf: '~0.15 ms GPU cost',
+      api: 'FSR3.SetSharpness(0.8f);',
+      views: [
+        { label: 'RCAS On (1.0)', img: 'assets/setting-rcas-max.png', cap: 'Real Unity 6 Capture · Quality 1.5× · AMD RCAS = 1.0 (Sharp edges & foliage)' },
+        { label: 'RCAS Off (0.0)', img: 'assets/setting-rcas-off.png', cap: 'Real Unity 6 Capture · Quality 1.5× · AMD RCAS = Off (Softer reconstruction)' }
+      ]
+    },
+    {
+      id: 'reactive',
+      name: 'Auto Reactive Mask',
+      field: 'enableAutoReactiveMask · reactiveScale',
+      path: 'FSR3RendererFeature → Settings → Auto Reactive Mask',
+      desc: 'Runs AMD GenerateReactiveMask (opaque vs transparent color delta) to identify water sparkles, glass, foliage alpha, and particles that lack accurate motion vectors — eliminating temporal ghosting trails. Inspect the live heatmap buffer vs final render above.',
+      def: 'false (opt-in to skip CopyColor)',
+      perf: '+0.3 ms (CopyColor + mask pass)',
+      api: 'FSR3.SetAutoReactiveMask(true, 0.5f);',
+      views: [
+        { label: 'Live Reactive Heatmap', img: 'assets/setting-debug-reactive.png', cap: 'Real Unity 6 Debug Buffer · Auto Reactive Mask glowing on water sparkles & palm edges' },
+        { label: 'Final Output (Reactive On)', img: 'assets/setting-reactive-on.png', cap: 'Real Unity 6 Capture · Quality 1.5× with Auto Reactive Mask active' }
+      ]
+    },
+    {
+      id: 'quality',
+      name: 'Quality Mode & Scale',
+      field: 'qualityMode · customUpscaleRatio',
+      path: 'FSR3RendererFeature → Settings → FSR 3.1.3 Super Resolution',
+      desc: 'Controls the internal render resolution fed into AMD FSR (from 1.0× NativeAA down to 3.0× UltraPerformance) and automatically sets URP renderScale when autoConfigureRenderScale is checked. Compare real Quality 1.5× vs UltraPerf 3.0× captures above.',
+      def: 'FSR3QualityMode.Quality (1.5×)',
+      perf: '+7% to +27% real FPS (RX 5500)',
+      api: 'FSR3.SetQualityMode(FSR3QualityMode.Quality);',
+      views: [
+        { label: 'Quality 1.5× (50.1 FPS)', img: 'assets/compare-quality.png', cap: 'Real Unity 6 Capture · 1280×720 → 1920×1080 · 50.1 FPS (19.95 ms)' },
+        { label: 'UltraPerf 3.0× (59.3 FPS)', img: 'assets/compare-ultraperf.png', cap: 'Real Unity 6 Capture · 640×360 → 1920×1080 · 59.3 FPS (16.85 ms)' }
+      ]
+    },
+    {
+      id: 'debug',
+      name: 'Diagnostic Debug Views',
+      field: 'debugView (ReactiveMask / DilatedDepth)',
+      path: 'FSR3RendererFeature → Settings → Advanced',
+      desc: 'Built-in visualizers to verify that your scene supplies valid depth, motion vectors, and reactive masks before shipping. Switch between the real Dilated Depth buffer and Reactive Mask captured straight from Unity 6.',
+      def: 'FSR3DebugView.None',
+      perf: 'Editor / QA diagnostic only',
+      api: 'settings.debugView = FSR3DebugView.DilatedDepth;',
+      views: [
+        { label: 'Dilated Depth Buffer', img: 'assets/setting-debug-depth.png', cap: 'Real Unity 6 Debug Buffer · FSR3DebugView.DilatedDepth (reversed-Z depth dilation)' },
+        { label: 'Reactive Mask Buffer', img: 'assets/setting-debug-reactive.png', cap: 'Real Unity 6 Debug Buffer · FSR3DebugView.ReactiveMask' }
+      ]
+    },
+    {
+      id: 'backend',
+      name: 'Native DX12 / Vulkan & FG',
+      field: 'useOfficialAmdNativeDX12 · enableFrameGeneration',
+      path: 'FSR3RendererFeature → Settings → Backend & Frame Gen',
+      desc: 'Uses AMD signed amd_fidelityfx_dx12.dll (or SDK v2.4.0 Redstone loader) on DX12 and amd_fidelityfx_vk.dll on Vulkan, with automatic Compute Shader fallback on DX11/Metal. Enabling Frame Generation auto-deploys the boot-time dxgi.dll proxy on Win64 DX12 builds.',
+      def: 'NativeDX12 = true, FrameGen = false',
+      perf: 'Up to 2× FPS with Frame Gen',
+      api: 'FSR3.SetFrameGeneration(true);',
+      views: [
+        { label: 'Unity 6 Inspector View', img: 'assets/guide-inspector.png', cap: 'Unity 6.3 LTS Inspector · OFFICIAL AMD DX12 SDK — FSR 3.1.3 Upscaling ACTIVE' },
+        { label: 'In-Engine Output', img: 'assets/compare-quality.png', cap: 'Real Unity 6 Capture · AMD FSR 3.1.4 Native DX12 output' }
+      ]
+    },
+    {
+      id: 'camera',
+      name: 'Camera Jitter, Mip-Bias & DRS',
+      field: 'FSR3CameraJitter · FSR3MipBiasController · FSR3DynamicResolution',
+      path: 'Tools → AMD FidelityFX FSR 3 → Setup Main Camera',
+      desc: 'Attach FSR3CameraJitter to your Main Camera for Halton sub-pixel jitter (disable Camera TAA so it does not double-jitter). Add FSR3MipBiasController for -log2(ratio) sharp textures and FSR3DynamicResolution to smoothly hold 60 FPS under load.',
+      def: '1-click via Tools → AMD FidelityFX FSR 3',
+      perf: 'Zero-GC per frame',
+      api: 'FSR3.ResetHistory();',
+      views: [
+        { label: 'Main Camera Inspector', img: 'assets/guide-camera.png', cap: 'Unity 6.3 LTS MainCamera Inspector · Disable TAA and attach FSR3 components' },
+        { label: 'Native vs Quality', img: 'assets/compare-native.png', cap: 'Real Unity 6 Capture · OasisScene Native 1920×1080 reference' }
+      ]
+    }
+  ];
+
+  const settingListEl = document.getElementById('setting-list');
+  const settingTitleEl = document.getElementById('setting-title');
+  const settingPathEl = document.getElementById('setting-path');
+  const settingSubtabsEl = document.getElementById('setting-subtabs');
+  const settingImgEl = document.getElementById('setting-img');
+  const settingCapEl = document.getElementById('setting-caption');
+  const settingDescEl = document.getElementById('setting-desc');
+  const settingDefEl = document.getElementById('setting-default');
+  const settingPerfEl = document.getElementById('setting-perf');
+  const settingApiEl = document.getElementById('setting-api');
+
+  let activeSettingIdx = 0;
+  let activeSubViewIdx = 0;
+
+  function renderSettingWalkthrough() {
+    if (!settingListEl) return;
+    const s = settingWalkthrough[activeSettingIdx];
+    const v = s.views[activeSubViewIdx] || s.views[0];
+
+    settingListEl.innerHTML = settingWalkthrough.map((item, idx) => `
+      <button data-sidx="${idx}" class="flex w-full flex-col items-start px-4 py-3.5 text-left transition ${
+        idx === activeSettingIdx ? 'bg-zinc-900/90' : 'hover:bg-zinc-900/40'
+      }">
+        <div class="flex w-full items-center justify-between gap-2">
+          <span class="text-xs font-semibold ${idx === activeSettingIdx ? 'text-zinc-50' : 'text-zinc-300'}">${item.name}</span>
+          ${idx === activeSettingIdx ? '<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>' : ''}
+        </div>
+        <span class="mt-1 truncate font-mono text-[11px] text-zinc-500 max-w-full">${item.field}</span>
+      </button>
+    `).join('');
+
+    settingListEl.querySelectorAll('button[data-sidx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSettingIdx = parseInt(btn.dataset.sidx, 10);
+        activeSubViewIdx = 0;
+        renderSettingWalkthrough();
+      });
+    });
+
+    settingTitleEl.textContent = s.name;
+    settingPathEl.textContent = s.path;
+    settingImgEl.src = v.img;
+    settingImgEl.alt = v.cap;
+    settingCapEl.textContent = v.cap;
+    settingDescEl.textContent = s.desc;
+    settingDefEl.textContent = s.def;
+    settingPerfEl.textContent = s.perf;
+    settingApiEl.textContent = s.api;
+
+    settingSubtabsEl.innerHTML = s.views.map((vw, vidx) => `
+      <button data-vidx="${vidx}" class="rounded px-2.5 py-1 font-medium transition ${
+        vidx === activeSubViewIdx ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-zinc-100'
+      }">${vw.label}</button>
+    `).join('');
+
+    settingSubtabsEl.querySelectorAll('button[data-vidx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSubViewIdx = parseInt(btn.dataset.vidx, 10);
+        renderSettingWalkthrough();
+      });
+    });
+  }
+
+  if (settingImgEl) {
+    settingImgEl.addEventListener('click', () => openLightbox(settingImgEl.src, settingCapEl.textContent));
+  }
+  renderSettingWalkthrough();
 
   // =========================================================================
   // 3. UNIFIED 1-LINE RUNTIME C# API TABS

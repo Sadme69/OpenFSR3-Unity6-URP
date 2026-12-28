@@ -262,9 +262,61 @@
           </div>
         </div>
 
-        <!-- 3-Step Visual Guide Cards with Real Unity 6 Screenshots -->
+        <!-- 3-Step Visual Guide Cards with Real Unity 6 Editor Screenshots -->
         <div id="guide-cards" class="grid gap-6 lg:grid-cols-3">
-          <!-- Populated dynamically per pipeline by app.js with real Unity screenshots -->
+          <!-- Populated dynamically per pipeline by app.js with real Unity 6 Editor screenshots -->
+        </div>
+
+        <!-- Interactive Setting-by-Setting In-Engine Walkthrough -->
+        <div class="mt-10 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+          <div class="border-b border-zinc-800 bg-zinc-900/50 px-6 py-4">
+            <h3 class="text-base font-semibold text-zinc-50">In-Engine Setting-by-Setting Walkthrough</h3>
+            <p class="mt-1 text-xs text-zinc-400">
+              Select any addon setting from <code class="font-mono text-zinc-300">FSR3Settings</code> to inspect what it actually does inside Unity 6 using real captured frames and diagnostic buffers.
+            </p>
+          </div>
+          <div class="grid lg:grid-cols-12">
+            <!-- Left: Clickable Inspector Setting List -->
+            <div id="setting-list" class="divide-y divide-zinc-800/80 border-b border-zinc-800 lg:col-span-4 lg:border-b-0 lg:border-r">
+              <!-- Populated by app.js -->
+            </div>
+
+            <!-- Right: Real In-Engine Visual Preview + Setting Details -->
+            <div class="flex flex-col justify-between p-5 lg:col-span-8">
+              <div>
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div id="setting-title" class="text-sm font-semibold text-zinc-50"></div>
+                    <div id="setting-path" class="font-mono text-[11px] text-zinc-500"></div>
+                  </div>
+                  <div id="setting-subtabs" class="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5 text-xs"></div>
+                </div>
+
+                <div class="relative aspect-video w-full overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
+                  <img id="setting-img" src="assets/setting-rcas-max.png" alt="In-Engine Unity 6 Setting Preview"
+                       class="h-full w-full cursor-zoom-in object-cover" />
+                  <div id="setting-caption" class="pointer-events-none absolute bottom-3 left-3 rounded-md border border-zinc-700/80 bg-zinc-950/85 px-2.5 py-1 font-mono text-[11px] text-zinc-200 backdrop-blur"></div>
+                </div>
+
+                <p id="setting-desc" class="mt-4 text-xs leading-relaxed text-zinc-300"></p>
+              </div>
+
+              <div class="mt-4 grid gap-3 border-t border-zinc-800/80 pt-4 sm:grid-cols-3">
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500">Default Value</div>
+                  <div id="setting-default" class="mt-0.5 font-mono text-xs text-zinc-200"></div>
+                </div>
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500">Performance Impact</div>
+                  <div id="setting-perf" class="mt-0.5 font-mono text-xs text-emerald-400"></div>
+                </div>
+                <div>
+                  <div class="text-[10px] uppercase tracking-wider text-zinc-500">Runtime C# API</div>
+                  <div id="setting-api" class="mt-0.5 truncate font-mono text-xs text-zinc-300"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- One-Click AMD FSR SDK v2.4.0 Upgrade Banner -->
@@ -508,6 +560,15 @@
       </div>
     </div>
   </footer>
+
+  <!-- Fullscreen Lightbox for Real Unity 6 Screenshots -->
+  <div id="img-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-4 backdrop-blur-sm">
+    <button id="lightbox-close" class="absolute right-5 top-5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800">Close (Esc)</button>
+    <div class="max-h-[92vh] max-w-[94vw] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+      <img id="lightbox-img" src="" alt="Full-resolution Unity 6 Screenshot" class="max-h-[84vh] w-auto object-contain" />
+      <div id="lightbox-cap" class="border-t border-zinc-800 px-4 py-2.5 font-mono text-xs text-zinc-300"></div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
