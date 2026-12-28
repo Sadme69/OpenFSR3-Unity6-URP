@@ -5,6 +5,8 @@ An open-source (**MIT**) Unity Package Manager (UPM) add-on bringing **AMD FSR�
 - **Built-in Render Pipeline (BiRP)** via `FSR3BuiltInCamera` (zero SRP dependencies!)
 - **High Definition Render Pipeline (HDRP 17+ CustomPass)** via `FSR3HDRPCustomPass`
 
+> **Interactive Visual Showcase & How-To-Use Website:** Open `docs/index.html` locally (or enable **Settings → Pages → Deploy from branch `main` / `/docs`**) for an interactive split-screen Upscaling/RCAS/Mip-Bias/Reactive comparison, live Frame Generation + HUD-less UI & Target-FPS DRS simulators, and visual setup guides for Built-in, URP, and HDRP.
+
 > **One-Click AMD FSR SDK v2.4.0 ("Redstone") Upgrade:** OpenFSR3 ships slim (~5 MB) with AMD's signed `v1.1.4` DLLs out of the box, and includes **Tools → AMD FidelityFX FSR 3 → Install AMD FSR SDK v2.4.0** to download AMD's official MIT-licensed signed `v2.4.0` binaries (`amd_fidelityfx_loader_*.dll`, ML FSR 4.1.1 + FG 4.0.2 / Analytical 3.1.5 + FG 3.1.6) directly into `Assets/Plugins/x86_64/`.
 
 > **Independent Community Project:** Powered by AMD's open-source MIT-licensed [AMD FSR™ SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK). Not affiliated with or endorsed by AMD or Unity Technologies.
